@@ -5,6 +5,11 @@
 
 /* ---------- Tokens ---------- */
 :root {
+  /* 让浏览器原生 UI（滚动条、input type=search 的清除按钮、自动填充底色、
+     下拉与表单控件的默认配色）按深色渲染。站点默认主题就是纯黑底，
+     不声明的话右侧滚动条是系统浅灰、暗底上的清除按钮几乎看不见（2026-11-22 补）。
+     两个浅底主题在各自 token 块里改回 light。 */
+  color-scheme: dark;
   --bg: #000000;
   --bg-panel: #101113;
   --bg-panel-2: #16181d;
@@ -488,6 +493,14 @@ button {
   max-width: 520px;
   color: var(--text-2);
   font-size: 16.5px;
+}
+
+/* 关键短语不被逐字拆开（2026-11-22）：中文没有西文的单词边界，浏览器会把
+   「个人博客」「我们相信」这类固定短语从中间断开（320px 出现「个人博/客」，
+   360–390px 出现「我们相/信」）。只给这些短语包 .nowrap，不做全局 keep-all——
+   全局 keep-all 会让整段中文失去换行点、窄屏直接溢出。 */
+.nowrap {
+  white-space: nowrap;
 }
 
 .hero-desc .formula {
@@ -2688,10 +2701,12 @@ html.theme-anim::view-transition-new(root) {
   flex-shrink: 0;
 }
 .nav-search.open {
-  width: 600px;
-  /* 窄桌面视口（641–1063px）放不下 600px：不设上限会把导航挤爆，输入框右端和
-     GitHub 入口被挤出屏幕（20260909b 修）。用视口宽度算可用空间，宽屏仍是 600px。 */
-  max-width: calc(100vw - 470px);
+  /* 展开宽：宽屏 600px；窄桌面视口（641–1063px）按视口让出 360px 给 logo + 钥匙/主题按钮，
+     剩余全给输入框（641px 时约 281px → 输入框约 237px，实测 ≥220px）。
+     2026-11-22：原写法 max-width: calc(100vw - 470px) 在 641 只留 171px、
+     700px 留 230px，输入框被压到 127–186px；改成 min() 后同时放开 GitHub 入口
+     （nav-search-open 时它与三个页面链接一起让位），空间才够。 */
+  width: min(600px, calc(100vw - 360px));
 }
 .nav-search-btn {
   display: inline-flex;
@@ -2731,7 +2746,7 @@ html.theme-anim::view-transition-new(root) {
   border-radius: var(--radius-xs);
   color: var(--text-1);
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 13.5px; /* 桌面鼠标端保持原观感；触屏/≤1024px 由文件末尾的媒体查询补到 16px */
   outline: none;
   opacity: 0;
   clip-path: inset(0 100% 0 0); /* 从右往左收：右侧裁掉 */
@@ -2815,6 +2830,20 @@ html.theme-anim::view-transition-new(root) {
 .nav-search-results .post-card {
   min-height: 0;
   padding: 12px 14px;
+  /* 2026-11-22：面板宽度固定 500px（与视口无关），不能跟随 ≤768px 的整页竖排
+     布局（那条是为整宽列表设计的），否则 641–768px 视口下每张结果卡被拉到 180px。
+     这里显式保持三列并收窄日期列，让标题有更多横向空间。 */
+  grid-template-columns: 82px 1fr auto;
+  gap: 14px;
+  align-items: baseline;
+}
+.nav-search-results .post-card .meta-col {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.nav-search-results .post-card .date {
+  font-size: 11.5px;
 }
 /* 面板里没有 .post-list 容器提供 gap，文章卡间距自己兜（桌面面板 / 移动端 mobile-list 都在此选择器范围内） */
 /* 下拉结果里的文章卡是压缩版：纵向间距与标题字号收窄、摘要仍截两行，面板要一屏放得下多条 */
@@ -2918,9 +2947,13 @@ html.theme-anim::view-transition-new(root) {
    根本不触发 transition，声明无效却以更高权重盖掉了基础规则的 hover
    color/background 渐变，20260913b 删。）
 */
-.nav-links.nav-search-open > a:not(.nav-cta) {
+.nav-links.nav-search-open > a {
   display: none;
 }
+/* 2026-11-22：GitHub 入口（.nav-cta）不再插队保留。641–1063px 的桌面窄视口里，
+   「三个链接让位」腾出的宽度不足以容纳 600px 搜索框，CTA 占着 ~90px 会把输入框压到
+   127px（641px 时）。展开搜索本身就是强意图场景，临时让 CTA 让位可接受；
+   宽屏（>1063px）输入框本就是满 600px，让出 CTA 只是让 logo 与搜索框之间更松。 */
 
 .theme-toggle,
 .key-toggle {
@@ -2984,6 +3017,7 @@ html.theme-anim::view-transition-new(root) {
 
 /* ---------- 亮色主题（html[data-theme="light"] 时生效） ---------- */
 :root[data-theme="light"] {
+  color-scheme: light; /* 原生滚动条/控件随浅底走（见 :root 的说明） */
   --bg: #f5f6f8;
   --bg-panel: #ffffff;
   --bg-panel-2: #eef0f4;
@@ -3140,6 +3174,7 @@ html.theme-anim::view-transition-new(root) {
    亮色基底：米白底 + 中国红强调；亮色主题的背景适配规则已共享（见上），
    这里只放 token 覆盖 + 红色强调特有规则 */
 :root[data-theme="cn-red"] {
+  color-scheme: light; /* 中国红是亮色基底，原生 UI 同浅色档 */
   --bg: #faf4f0;
   --bg-panel: #ffffff;
   --bg-panel-2: #f3e5e0;
@@ -3714,6 +3749,35 @@ html.theme-anim::view-transition-new(root) {
   :root[data-theme="light"] .nav-search-results > .nav-search-mobile-input:focus { background-color: rgba(16, 24, 40, 0.07); }
   :root[data-theme="cn-red"] .nav-search-results > .nav-search-mobile-input { background-color: rgba(90, 30, 20, 0.07); }
   :root[data-theme="cn-red"] .nav-search-results > .nav-search-mobile-input:focus { background-color: rgba(90, 30, 20, 0.09); }
+
+  /* 移动端全屏搜索的可见关闭按钮（2026-11-22）：≤640 打开后占满屏，
+     此前只能点空白/按 Esc 关闭，触屏用户没有明确出口。44×44 触摸目标，
+     靠输入框之上的一个小头部条右对齐，不遮挡输入内容。 */
+  .nav-search-mobile-head {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 8px;
+  }
+  .nav-search-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xs);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-2);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-search-close:hover,
+  .nav-search-close:focus-visible {
+    color: var(--text-1);
+    border-color: var(--accent-border);
+  }
+  :root[data-theme="light"] .nav-search-close { background: rgba(16, 24, 40, 0.05); }
+  :root[data-theme="cn-red"] .nav-search-close { background: rgba(90, 30, 20, 0.06); }
   /* 浅底两主题的移动面板阴影：**几何沿用本块的 8px/32px**，只换颜色（冷灰 / 暖褐），
      取值与 --panel-shadow 的浅底档同源（16,24,40 / 90,30,20），透明度对齐移动几何的 0.32。
      两段选择器必须分开写（同族规则在浅色/cn-red 各一份，是本站既有口径，别并成一个） */
@@ -3737,7 +3801,8 @@ html.theme-anim::view-transition-new(root) {
     max-width: none;
     border-radius: var(--radius);
   }
-  #key-modal-input { font-size: 16px; }  /* 防 iOS focus zoom */
+  /* #key-modal-input 的 16px 已并入基础规则（见该规则处的说明）：这里不再重复声明，
+     否则又会出现「同特异性、后写胜出」的字号漂移。 */
 }
 
 /* ---------- 窄屏（≤510）：CTA 换行时让主按钮独占一行 ----------
@@ -3913,6 +3978,10 @@ html.nav-side:not(.theme-anim)::view-transition-new(root) {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  /* 2026-11-22：背景滚动锁住后（html.modal-open），弹窗自己要能滚——
+     否则矮屏/横屏下内容高于视口时下半截点不到键盘也够不着。 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   /* 自身不进场动画，让 backdrop 和 panel 自己表演 */
 }
 
@@ -4014,7 +4083,10 @@ html.nav-side:not(.theme-anim)::view-transition-new(root) {
   width: 100%;
   box-sizing: border-box;
   font: inherit;
-  font-size: 15px;
+  /* 16px 是 iOS Safari 的「聚焦不缩放」阈值：小于 16px 时聚焦会自动放大视口。
+     原先这里是 15px，而 ≤640 块里的 16px 覆盖写在文件更靠前处，被这条同特异性的
+     后置规则盖掉，手机上实际仍是 15px（2026-11-22 修）。 */
+  font-size: 16px;
   color: var(--text-1);
   background: var(--bg-panel-2);
   border: 1px solid var(--border-strong);
@@ -4589,6 +4661,15 @@ html.intro-pending .reveal {
   border: 1px solid var(--border);
 }
 
+/* 2026-11-22：正文图带 width/height 属性（防懒加载 CLS）后必须把高度交还给比例。
+   全局 img 只有 max-width:100%，width/height 属性会变成固定尺寸提示：宽图被
+   max-width 收窄时高度仍钉在原值 → 纵向拉伸变形。height:auto 让浏览器按属性里的
+   固有比例缩放（加载前就已知道比例，所以仍能预留空间）；只作用于「同时带
+   width 与 height」的正文图，logo 等无属性的图标不受影响。 */
+.prose img[width][height] {
+  height: auto;
+}
+
 :root[data-theme="light"] .prose figure img,
 :root[data-theme="cn-red"] .prose figure img {
   border-color: rgba(16, 24, 40, 0.12);
@@ -4624,7 +4705,19 @@ html.intro-pending .reveal {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   margin: 1.4em 0;
+  /* 可横滑的可发现性（2026-11-22）：横向滚动条常驻并加粗一点，
+     否则手机上看不出这张表还能左右拖（脚本会再补 aria-label 说明）。 */
+  scrollbar-width: thin;
 }
+
+/* 让滚动条在支持 overlay 的浏览器里也占位可见，并给一点内边距避免贴边裁切 */
+.prose .table-scroll { padding-bottom: 2px; }
+.prose .table-scroll::-webkit-scrollbar { height: 8px; }
+.prose .table-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
+}
+.prose .table-scroll::-webkit-scrollbar-track { background: transparent; }
 
 /* 窄表仍占满栏宽；宽表按内容撑开，由外层滚动。
    **必须覆盖基础规则的 width:100%** —— 那条会让表格永远等于容器宽，列只能被压缩，
@@ -4693,4 +4786,30 @@ html.intro-pending .reveal {
 .prose ol.refs > li {
   counter-increment: refs;
   word-break: break-word;
+}
+
+/* ---------- 模态打开期间锁背景滚动（2026-11-22） ----------
+   口令弹窗 / 项目选择弹窗 / 节日弹窗都是 position:fixed;inset:0 的全屏浮层，
+   此前没锁背景：滚轮、PageDown 或触屏滑动会把底层页面滚走，关掉弹窗后阅读位置
+   已经不是原来那处。JS 在 <html> 挂 .modal-open，并写入 --modal-scrollbar-w
+   （= innerWidth − clientWidth）把滚动条消失的宽度补回来，内容不会横跳。
+   搜索下拉不是模态，不在此列（它需要页面可继续滚动）。 */
+html.modal-open,
+html.modal-open body {
+  overflow: hidden;
+}
+html.modal-open body {
+  padding-right: var(--modal-scrollbar-w, 0px);
+}
+
+/* ---------- iOS 聚焦缩放兜底（2026-11-22） ----------
+   iOS Safari / iPadOS 在输入框获得焦点时，若其计算字号 < 16px 会自动放大视口。
+   导航搜索框基础字号是 13.5px（桌面鼠标端的原观感，保留），只在「触屏（粗指针）」
+   或「≤1024px 的窄桌面/平板」补齐 16px——这两类正是 iPad 横屏、横屏手机的命中区。
+   放在文件末尾是为了稳压前面所有 .nav-search-input 字号声明（含 .nav-search.open 那条）。 */
+@media (pointer: coarse), (max-width: 1024px) {
+  .nav-search-input,
+  .nav-search.open .nav-search-input {
+    font-size: 16px;
+  }
 }

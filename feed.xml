@@ -18,57 +18,14 @@
   <rights>© 2026 小核桃的个人博客</rights>
 
   <!-- 2026-10-05 起文章排序键 = 最后修订日（posts.json 的 updated 字段）：
-       前两条 entry 整体换位——「存在错误」（修订 2026-10-04）上浮第一、「我玩过的游戏」（修订
-       2026-10-03）第二，其余无修订的回落发布日后相对序不变。两条的 <updated> 同步改为
-       修订日（Atom 语义 = 内容最后修改时间）；以后修订文章记得同步这里，见 _template 必改清单。
-       **本块 entry 顺序 = 站内显示序，全量都在 feed 里（不限前几条）**：
-       2026-10-11 起全库 17 篇；2026-10-27 起 18 篇；**2026-11-09 起 19 篇**；置顶改由 posts.json 的 pinOrder 决定
-       （五篇置顶按 pinOrder 1–5 排最前，其余仍按 updated‖date 倒序）——改 pinOrder 后
-       整块 entry 要跟着重排，一条命令：tools/_apply-pin-order.js -->
-  <entry>
-    <title>我玩过的游戏（双语）</title>
-    <link href="https://xiaohetaoo.github.io/posts/games-i-played.html"/>
-    <id>https://xiaohetaoo.github.io/posts/games-i-played.html</id>
-    <updated>2026-10-03T00:00:00+08:00</updated>
-    <summary>想快速了解我，先看看我喜欢什么游戏，玩过什么游戏。</summary>
-    <category term="游戏"/>
-    <category term="了解我"/>
-  </entry>
-  <entry>
-    <title>存在错误</title>
-    <link href="https://xiaohetaoo.github.io/posts/exist-error.html"/>
-    <id>https://xiaohetaoo.github.io/posts/exist-error.html</id>
-    <updated>2026-10-04T00:00:00+08:00</updated>
-    <summary>初高中构思四年写的中长篇科幻小说，感谢领路人刘慈欣老师。</summary>
-    <category term="科幻"/>
-    <category term="小说"/>
-  </entry>
-  <entry>
-    <title>论无效努力</title>
-    <link href="https://xiaohetaoo.github.io/posts/on-ineffective-effort.html"/>
-    <id>https://xiaohetaoo.github.io/posts/on-ineffective-effort.html</id>
-    <updated>2026-08-30T00:00:00+08:00</updated>
-    <summary>高中课余写的思辨性议论文，探讨究竟该如何努力，努力多少。</summary>
-    <category term="思考"/>
-    <category term="议论文"/>
-  </entry>
-  <entry>
-    <title>悦独</title>
-    <link href="https://xiaohetaoo.github.io/posts/yuedu.html"/>
-    <id>https://xiaohetaoo.github.io/posts/yuedu.html</id>
-    <updated>2026-08-31T00:00:00+08:00</updated>
-    <summary>高中写的现代诗，参赛作品，主题“阅读”，虽然也什么奖都没拿就是了QwQ</summary>
-    <category term="现代诗"/>
-  </entry>
-  <entry>
-    <title>非法网站打击公示</title>
-    <link href="https://xiaohetaoo.github.io/posts/illegal-sites-report.html"/>
-    <id>https://xiaohetaoo.github.io/posts/illegal-sites-report.html</id>
-    <updated>2026-09-04T00:00:00+08:00</updated>
-    <summary>小核桃工作室致力于响应国家清朗网络行动，坚决打击违法违规网站！</summary>
-    <category term="举报"/>
-    <category term="查询码"/>
-  </entry>
+       每条 <updated> 取「最后修订日」，没有修订的回落发布日（Atom 语义 = 内容最后修改时间）；
+       以后修订文章记得同步这里，见 _template 必改清单。
+       **2026-11-22 起本块 entry 顺序 = `<updated>` 降序（同日保持原有相对序）**，
+       与站内显示序**不同**：站内把 pinOrder 置顶排最前，feed 不受置顶影响——
+       阅读器按时间线读，置顶是站内导航概念，不该在订阅源里把旧文顶到最新位置。
+       check-site 第 11b 道门禁校验「entry updated 非递增」，漏排直接 FAIL。
+       全量都在 feed 里（不限前几条）：2026-10-11 起 17 篇；2026-10-27 起 18 篇；
+       **2026-11-09 起 19 篇**。改 pinOrder 不需要动这里（feed 不看置顶）。 -->
   <entry>
     <title>眼见不再为实</title>
     <link href="https://xiaohetaoo.github.io/posts/yanjian-bu-zai-wei-shi.html"/>
@@ -97,6 +54,24 @@
     <category term="介绍"/>
   </entry>
   <entry>
+    <title>存在错误</title>
+    <link href="https://xiaohetaoo.github.io/posts/exist-error.html"/>
+    <id>https://xiaohetaoo.github.io/posts/exist-error.html</id>
+    <updated>2026-10-04T00:00:00+08:00</updated>
+    <summary>初高中构思四年写的中长篇科幻小说，感谢领路人刘慈欣老师。</summary>
+    <category term="科幻"/>
+    <category term="小说"/>
+  </entry>
+  <entry>
+    <title>我玩过的游戏（双语）</title>
+    <link href="https://xiaohetaoo.github.io/posts/games-i-played.html"/>
+    <id>https://xiaohetaoo.github.io/posts/games-i-played.html</id>
+    <updated>2026-10-03T00:00:00+08:00</updated>
+    <summary>想快速了解我，先看看我喜欢什么游戏，玩过什么游戏。</summary>
+    <category term="游戏"/>
+    <category term="了解我"/>
+  </entry>
+  <entry>
     <title>lemonge（柠檬鸡）</title>
     <link href="https://xiaohetaoo.github.io/posts/lemonge.html"/>
     <id>https://xiaohetaoo.github.io/posts/lemonge.html</id>
@@ -112,6 +87,15 @@
     <updated>2026-09-06T00:00:00+08:00</updated>
     <summary>三角洲每个干员的特色</summary>
     <category term="三角洲"/>
+  </entry>
+  <entry>
+    <title>非法网站打击公示</title>
+    <link href="https://xiaohetaoo.github.io/posts/illegal-sites-report.html"/>
+    <id>https://xiaohetaoo.github.io/posts/illegal-sites-report.html</id>
+    <updated>2026-09-04T00:00:00+08:00</updated>
+    <summary>小核桃工作室致力于响应国家清朗网络行动，坚决打击违法违规网站！</summary>
+    <category term="举报"/>
+    <category term="查询码"/>
   </entry>
   <entry>
     <title>核氏数字拼音中文加密法</title>
@@ -130,6 +114,14 @@
     <summary>高中课余研究的汉字加密法，对汉字结构进行加密。</summary>
     <category term="加密"/>
     <category term="介绍"/>
+  </entry>
+  <entry>
+    <title>悦独</title>
+    <link href="https://xiaohetaoo.github.io/posts/yuedu.html"/>
+    <id>https://xiaohetaoo.github.io/posts/yuedu.html</id>
+    <updated>2026-08-31T00:00:00+08:00</updated>
+    <summary>高中写的现代诗，参赛作品，主题“阅读”，虽然也什么奖都没拿就是了QwQ</summary>
+    <category term="现代诗"/>
   </entry>
   <entry>
     <title>江南永存</title>
@@ -157,6 +149,15 @@
     <summary>高中班会演示PPT的剧情文案。</summary>
     <category term="游戏"/>
     <category term="剧本"/>
+  </entry>
+  <entry>
+    <title>论无效努力</title>
+    <link href="https://xiaohetaoo.github.io/posts/on-ineffective-effort.html"/>
+    <id>https://xiaohetaoo.github.io/posts/on-ineffective-effort.html</id>
+    <updated>2026-08-30T00:00:00+08:00</updated>
+    <summary>高中课余写的思辨性议论文，探讨究竟该如何努力，努力多少。</summary>
+    <category term="思考"/>
+    <category term="议论文"/>
   </entry>
   <entry>
     <title>内卷的本质</title>

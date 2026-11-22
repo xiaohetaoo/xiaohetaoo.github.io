@@ -343,10 +343,9 @@ const projNsOrderOk =
   JSON.stringify(idxProjNs) === JSON.stringify(wantProjNs) &&
   JSON.stringify(prjProjNs) === JSON.stringify(wantProjNs);
 check(
-  '项目数链：json ' + projects.length + ' / ItemList ' + ilNames.length + ' / sitemap ' + sitemapProjects.length +
+  '项目数链：json ' + projects.length + ' / ItemList ' + ilNames.length +
     ' / index-ns ' + idxNs.projects + ' / projects-ns ' + prjNs.projects + '，noscript 顺序 == sortProjects',
   projects.length === ilNames.length &&
-    projects.length === sitemapProjects.length &&
     projects.length === idxNs.projects &&
     projects.length === prjNs.projects &&
     projNsOrderOk,
@@ -371,23 +370,16 @@ const TOP_IN_SITEMAP = ['/', '/archive.html', '/projects.html', '/about.html', '
   '/teacher-primary.html', '/teacher-junior.html', '/teacher-senior.html', '/huiyan-shisi.html'];
 const slugs = new Set(posts.map((p) => p.slug));
 const locSlugs = new Set(sitemapPosts.map((u) => u.split('/posts/')[1].replace(/\.html$/, '')));
-const titles = new Set(projects.map((p) => p.title));
-// 坏百分号编码（如被截断的 %E5）不该崩掉整个校验器：按原串入集，随后以集合不等 FAIL
-const locTitles = new Set(
-  sitemapProjects.map((u) => {
-    try { return decodeURIComponent(u.split('#p=')[1]); } catch (e) { return u; }
-  })
-);
 check(
   'sitemap 文章集合 == posts.json',
   slugs.size === locSlugs.size && [...slugs].every((s) => locSlugs.has(s)),
   [...locSlugs].filter((s) => !slugs.has(s)).join(', ')
 );
-check(
-  'sitemap 项目锚点集合 == projects.json',
-  titles.size === locTitles.size && [...titles].every((t) => locTitles.has(t)),
-  [...locTitles].filter((t) => !titles.has(t)).join(', ')
-);
+// 2026-11-22：项目锚点（projects.html#p=标题）整批从 sitemap 移除——
+// fragment 对搜索引擎无效，而且与无 fragment 的 projects.html 是同一 URL 的重复条目。
+// 这条门禁反向锁死「不要再把 fragment 写回 sitemap」。
+const fragLocs = sitemapLocs.filter((u) => u.includes('#'));
+check('sitemap <loc> 不含 fragment（#' + '）', fragLocs.length === 0, fragLocs.slice(0, 4).join(', '));
 // <loc> 两两不同（重复项会静默顶替被删掉的那一条）
 const dupLocs = sitemapLocs.filter((u, i) => sitemapLocs.indexOf(u) !== i);
 check('sitemap <loc> 无重复', dupLocs.length === 0, [...new Set(dupLocs)].join(', '));
@@ -403,8 +395,8 @@ const missingTop = TOP_IN_SITEMAP.filter((p) => !topPaths.has(p));
 check('sitemap 顶层 9 页齐全', missingTop.length === 0, '缺: ' + missingTop.join(', '));
 // 9 个顶层页在 sitemap 里（index / archive / projects / about / updates / 三张恩师画页 / 慧眼识私），404 不入 sitemap
 check(
-  'sitemap 总数 ' + sitemapLocs.length + ' == 9 + ' + posts.length + ' + ' + projects.length,
-  sitemapLocs.length === 9 + posts.length + projects.length
+  'sitemap 总数 ' + sitemapLocs.length + ' == 9 + ' + posts.length + '（项目锚点已移除）',
+  sitemapLocs.length === 9 + posts.length
 );
 
 // 7. post-nav 静态链
@@ -679,12 +671,9 @@ while ((em = entryRe.exec(feedClean))) {
   entryIds.push(id);
   entryUpds.push(upd);
 }
-// 全序：entry 书写序 == sortPosts 显示序（修订上浮/新文章插错位在这里拦下，报第一处漂移）
-const wantIds = sortPosts(posts).map((p) => 'https://xiaohetaoo.github.io/posts/' + p.slug + '.html');
-const driftAt = wantIds.findIndex((u, i) => entryIds[i] !== u);
-if (entryIds.length !== wantIds.length || driftAt !== -1)
-  entryBad.push('entry 顺序第 ' + (driftAt + 1) + ' 位漂移：应为 ' + (wantIds[driftAt] || '(缺)').split('/').pop() +
-    '，实为 ' + (entryIds[driftAt] || '(缺)').split('/').pop());
+// 全序（2026-11-22 口径变更）：entry 顺序 = <updated> 降序，**不再**等于站内显示序。
+// 订阅源按时间线读，置顶（pinOrder）是站内导航概念，用户明确要求 feed 不受置顶影响；
+// 旧断言「书写序 == sortPosts」在置顶存在时必然与新口径冲突，已改为下面这条独立门禁。
 // feed 级 <updated> == 全站最新（修订上浮时跟着走，feed.xml 头注释的「记得同步」机械化）
 // 缺根级 <updated> 本身也要报——旧口径缺了取到空串，只要 maxUpd 也空就没人管
 const maxUpd = entryUpds.slice().sort().pop() || '';
@@ -696,10 +685,22 @@ else if (feedRootUpd.slice(0, 10) !== maxUpd.slice(0, 10))
 const feedRootUpdCount = feedScan ? feedScan.kidText.filter((k) => k.name === 'updated').length : 0;
 if (feedRootUpdCount > 1) entryBad.push('feed 根级 <updated> 出现 ' + feedRootUpdCount + ' 次（应恰 1）');
 check(
-  'feed entry 级：子元素/id==link/category==tags/<updated>==updated||date/书写序/feed 级 updated=max（' + feedEntries + ' 条）',
+  'feed entry 级：子元素/id==link/category==tags/<updated>==updated||date/feed 级 updated=max（' + feedEntries + ' 条）',
   entryBad.length === 0,
   entryBad.slice(0, 4).join(' | ')
 );
+
+// 11b. feed entry 顺序（2026-11-22 新增）：<updated> 必须非递增。
+//      旧口径是「书写序 == sortPosts 显示序」，与置顶机制冲突（置顶会把旧文排最前）；
+//      订阅源应按时间线降序，同日多篇只要求整体不倒退（相对序不限）。
+const feedOrderBad = [];
+for (let i = 1; i < entryUpds.length; i++) {
+  if (entryUpds[i - 1] < entryUpds[i]) {
+    feedOrderBad.push('第 ' + (i + 1) + ' 条 ' + entryUpds[i].slice(0, 10) + ' 晚于其前一条 ' + entryUpds[i - 1].slice(0, 10));
+    if (feedOrderBad.length >= 3) break;
+  }
+}
+check('feed entry 顺序：<updated> 非递增（' + feedEntries + ' 条）', feedOrderBad.length === 0, feedOrderBad.join(' | '));
 
 // 12. sitemap 文章条目 lastmod 数值 == posts.json 的 updated||date（修订上浮口径，2026-10-05 定）。
 //     门禁 9 只查格式；项目/顶层页的 lastmod 无数据源，仍人工维护、不查数值
@@ -1128,17 +1129,16 @@ check('数据完整性：feed title·summary == posts.json + 项目字段齐全�
   dataBad.length === 0, dataBad.slice(0, 4).join(' | '));
 
 // 22b. sitemap 非文章条目的 lastmod 方向性校验（2026-10-18 补）：
-//      文章条目的 lastmod 已由 gate 12 精确校验（== updated‖date），但顶层页与项目锚点
-//      此前零校验——随便改成 1999 也全绿。
-//      口径说明（手册「方案 B」）：顶层页与项目锚点的 lastmod 是**语义变化日**，
-//      允许晚于 content date（例如地理组徽改名的 10-11 就晚于项目加入日 09-04），
-//      所以只能断言方向（不得早于 content date），不能强求相等——强求相等会把
-//      方案 B 的正常形态判成错误。
+//      文章条目的 lastmod 已由 gate 12 精确校验（== updated‖date），但顶层页此前零校验
+//      ——随便改成 1999 也全绿。
+//      口径说明（手册「方案 B」）：顶层页的 lastmod 是**语义变化日**，允许晚于 content date
+//      （例如浅色主题灰字加深这类可见变化），所以只能断言方向（不得早于 content date），
+//      不能强求相等——强求相等会把方案 B 的正常形态判成错误。
+//      2026-11-22：项目锚点条目已从 sitemap 移除，这里只剩顶层页分支。
 const lmDirBad = [];
 {
   const sm = read('sitemap.xml');
   const urlRe = /<url>\s*<loc>([^<]*)<\/loc>[\s\S]*?<\/url>/g;
-  const projByTitle = new Map(projects.map((p) => [p.title, p]));
   const TOP_DATE_SRC = { // 顶层页的 content date 来源（无 meta date 的用 null 跳过）
     'https://xiaohetaoo.github.io/': 'index.html',
     'https://xiaohetaoo.github.io/archive.html': 'archive.html',
@@ -1151,16 +1151,6 @@ const lmDirBad = [];
     const loc = um[1];
     const lm = (um[0].match(/<lastmod>([^<]*)<\/lastmod>/) || [])[1];
     if (!lm || !isRealDate(lm)) continue;   // 真实日期由 gate 9 管
-    // 项目锚点：#p=<百分号编码标题>
-    if (loc.includes('#p=')) {
-      let title = '';
-      try { title = decodeURIComponent(loc.split('#p=')[1]); } catch (e) { title = loc.split('#p=')[1]; }
-      const p = projByTitle.get(title);
-      if (p && p.date && isRealDate(p.date) && lm < p.date) {
-        lmDirBad.push('项目「' + title + '」lastmod=' + lm + ' 早于加入日 ' + p.date);
-      }
-      continue;
-    }
     // 顶层页：用 meta date 作为 content date（无则跳过）
     const src = TOP_DATE_SRC[loc];
     if (!src) continue;
@@ -1170,7 +1160,7 @@ const lmDirBad = [];
     }
   }
 }
-check('sitemap 非文章 lastmod 不早于内容日期（项目锚点 + 顶层页，方案 B 方向性）',
+check('sitemap 非文章 lastmod 不早于内容日期（顶层页，方案 B 方向性）',
   lmDirBad.length === 0, lmDirBad.slice(0, 4).join(' | '));
 
 // 23. 列表结构完整性（2026-10-21 补）：

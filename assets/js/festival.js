@@ -198,7 +198,7 @@
      阴影分主题：深色用黑影，浅色/中国红换成各自深色低透明度（同 style.css 卡片做法）。 */
   var CSS =
     ".fst-modal{position:fixed;inset:0;z-index:var(--z-modal);display:flex;align-items:center;" +
-    "justify-content:center;padding:16px}" +
+    "justify-content:center;padding:16px;overflow-y:auto;overscroll-behavior:contain}" +
     ".fst-modal[hidden]{display:none}" +
     /* 蒙层三主题恒为深黑（浅色/cn-red 也不变浅）：节日祝福是全屏仪式感弹窗，深蒙层
        更聚焦，庄重款还特意加深——有意与 key-modal 的浅底蒙层口径不同（20261002e 拍板保留） */
@@ -228,7 +228,7 @@
     "-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}}" +
     ".fst-rule{width:30px;height:2px;margin:16px auto 14px;border-radius:1px;" +
     "background:linear-gradient(90deg,var(--grad-start),var(--accent))}" +
-    ".fst-text{margin:0;font-size:16px;line-height:2.05;color:var(--text-1)}" +
+    ".fst-text{margin:0;font-size:16px;line-height:2.05;color:var(--text-1);text-wrap:pretty}" +
     /* 庄重变体（tone:"solemn"，纪念/哀悼类）：撤金辉换烛光、标题去渐变改素色、
        弹出改纯淡入、蒙层加深；机制（等开场/每访客每年一次/预览/关闭）与庆祝款全同。 */
     ".fst-modal.solemn .fst-backdrop{background:rgba(0,0,0,.66)}" +
@@ -252,6 +252,26 @@
   }
 
   /* ---------- 4. 弹窗 DOM 与行为 ---------- */
+  /* 模态滚动锁（2026-11-22）：与 main.js 同名函数共用一套 CSS 钩子（html.modal-open +
+     --modal-scrollbar-w）。本文件只加载在首页、且排在 main.js 之后，正常直接复用；
+     万一主脚本异常没跑到，这里按同样的 DOM 判据兜一次，避免背景被滚走。 */
+  function syncModalScrollLock() {
+    if (typeof window.__xhtSyncModalScrollLock === "function") { window.__xhtSyncModalScrollLock(); return; }
+    var root = document.documentElement;
+    var km = document.getElementById("key-modal");
+    var pm = document.getElementById("proj-modal");
+    var anyOpen = !!(km && !km.hidden) || !!(pm && !pm.hidden) || !!document.getElementById("fst-modal");
+    if (anyOpen) {
+      if (!root.classList.contains("modal-open")) {
+        root.style.setProperty("--modal-scrollbar-w", Math.max(0, window.innerWidth - root.clientWidth) + "px");
+        root.classList.add("modal-open");
+      }
+    } else if (root.classList.contains("modal-open")) {
+      root.classList.remove("modal-open");
+      root.style.removeProperty("--modal-scrollbar-w");
+    }
+  }
+
   function buildModal(f) {
     var root = document.createElement("div");
     /* 庄重变体挂根节点：纪念/哀悼日（tone:"solemn"）灰调烛光，庆祝款不加类 */
@@ -288,6 +308,7 @@
     injectStyle();
     var root = buildModal(f);
     document.body.appendChild(root);
+    syncModalScrollLock(); // 锁背景滚动（#fst-modal 已在 DOM 里，判据由此成立）
 
     /* 焦点锁（对齐 key-modal）：main/nav/footer 全部锁住，键盘焦点出不去；
        弹窗自身在 body 直下、不在被锁子树里，close 按钮照常可聚焦可点。
@@ -308,6 +329,7 @@
 
     function close() {
       root.remove();
+      syncModalScrollLock(); // 归还背景滚动（其余模态还开着时由 DOM 判据继续锁）
       document.removeEventListener("keydown", onKey);
       /* 还锁要看脸色（与 key-modal 关闭同款）：main 可能正被搜索面板或
          口令弹窗压着——它们先来，就替它们保留；nav/footer 同理，口令弹窗
@@ -330,6 +352,22 @@
       if (e.key === "Escape") {
         e.preventDefault();
         close();
+        return;
+      }
+      /* Tab 在弹窗内循环（2026-11-22）：inert 只挡住背景，走到最后一个可聚焦元素后
+         焦点仍会绕到浏览器 chrome。这里显式首尾相接。 */
+      if (e.key === "Tab") {
+        var sel = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        var items = Array.prototype.filter.call(root.querySelectorAll(sel), function (el) {
+          var cs = getComputedStyle(el);
+          return cs.display !== "none" && cs.visibility !== "hidden";
+        });
+        if (!items.length) return;
+        var first = items[0], last = items[items.length - 1];
+        var act = document.activeElement;
+        if (!root.contains(act)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+        if (!e.shiftKey && act === last) { e.preventDefault(); first.focus(); return; }
+        if (e.shiftKey && act === first) { e.preventDefault(); last.focus(); return; }
       }
     }
 

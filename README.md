@@ -1,3 +1,11 @@
+---
+# 2026-11-22：让 GitHub Pages 的 Jekyll 跳过本文件——不加 front matter 时，
+# 根目录的 README.md 会被渲染成公开页面 /README.html（内容重复、且与仓库说明脱节）。
+# published: false 只影响 Jekyll 的出站，仓库首页的 README 展示不受影响。
+# 刻意不用 .nojekyll：那会让 _tools/ 与 posts/_template.html 一起被公开。
+published: false
+---
+
 # xiaohetaoo.github.io
 
 我的个人博客。纯 HTML/CSS/JS 手写，没有框架没有构建。本地预览起个静态服务器就行，比如 `py -3 -m http.server 8123`，或者直接看线上。

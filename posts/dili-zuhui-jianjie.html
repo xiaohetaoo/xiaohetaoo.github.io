@@ -98,7 +98,7 @@
   <link rel="shortcut icon" href="../assets/img/favicon.ico" />
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png" />
   <link rel="alternate" type="application/atom+xml" title="小核桃的个人博客" href="/feed.xml" />
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261110a" />
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261122a" />
   <!-- 百度统计（预渲染守卫：投机规则会预渲染本页，副本里不上报、真被点开（prerenderingchange）再跑，否则刷脏 PV） -->
   <script>
 var _hmt = _hmt || [];
@@ -116,6 +116,9 @@ var _hmt = _hmt || [];
   }
 })();
 </script>
+  <!-- 无 JS 兜底（2026-11-22）：搜索/钥匙/主题三个控件没有脚本就没有功能，
+       隐藏它们而不是留一个点不动的按钮；noscript 的<b>文章与项目兜底列表</b>不受影响。 -->
+  <noscript><style>.nav-search,#key-toggle,#theme-toggle{display:none!important}</style></noscript>
 </head>
 <body>
 
@@ -189,9 +192,9 @@ var _hmt = _hmt || [];
 
           <p>3、将组徽逆时针旋转90度，红黄蓝色块像一双手捧住了中间的群山河流，警醒我们要养成爱护环境的地理素养。</p>
 
-          <p><img loading="lazy" decoding="async" src="../assets/img/posts/dili-zuhui-emblem.jpg" alt="地理组徽彩色图：方向标外框环绕，内部自下而上是海洋、河流、群山与沙漠，红旗插在群山之间，顶端缀一颗星" /></p>
+          <p><img loading="lazy" decoding="async" width="1500" height="1500" src="../assets/img/posts/dili-zuhui-emblem.jpg" alt="地理组徽彩色图：方向标外框环绕，内部自下而上是海洋、河流、群山与沙漠，红旗插在群山之间，顶端缀一颗星" /></p>
 
-          <p><img loading="lazy" decoding="async" src="../assets/img/posts/dili-zuhui-wall.jpg" alt="地理组徽参赛作品海报实拍：蓝色展板上钉着组徽与三段设计说明" /></p>
+          <p><img loading="lazy" decoding="async" width="645" height="844" src="../assets/img/posts/dili-zuhui-wall.jpg" alt="地理组徽参赛作品海报实拍：蓝色展板上钉着组徽与三段设计说明" /></p>
 
           <!-- ================== 正文到这里结束 ================== -->
         </div>
@@ -236,7 +239,7 @@ var _hmt = _hmt || [];
     </div>
   </footer>
 
-  <script src="../assets/js/main.js?v=20261110a"></script>
+  <script src="../assets/js/main.js?v=20261122a"></script>
 
   <div class="key-modal" id="key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" hidden>
     <div class="key-modal-backdrop" data-key-close></div>

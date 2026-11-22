@@ -53,13 +53,13 @@
 }
   </script>
   <meta name="description" content="小核桃的个人博客的更新历史：功能上新与修复记录，新的在上。" />
-  <meta name="date" content="2026-11-10" />
+  <meta name="date" content="2026-11-22" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png" />
   <link rel="shortcut icon" href="assets/img/favicon.ico" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
   <link rel="alternate" type="application/atom+xml" title="小核桃的个人博客" href="/feed.xml" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261110a" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261122a" />
   <!-- 百度统计（预渲染守卫：投机规则会预渲染本页，副本里不上报、真被点开（prerenderingchange）再跑，否则刷脏 PV） -->
   <script>
 var _hmt = _hmt || [];
@@ -77,6 +77,9 @@ var _hmt = _hmt || [];
   }
 })();
 </script>
+  <!-- 无 JS 兜底（2026-11-22）：搜索/钥匙/主题三个控件没有脚本就没有功能，
+       隐藏它们而不是留一个点不动的按钮；noscript 的<b>文章与项目兜底列表</b>不受影响。 -->
+  <noscript><style>.nav-search,#key-toggle,#theme-toggle{display:none!important}</style></noscript>
 </head>
 <body>
 
@@ -124,7 +127,24 @@ var _hmt = _hmt || [];
            同一天的多次更新合并写进同一条日期里，不要另开重复日期 -->
       <ol class="upd-timeline">
         <li class="upd-item reveal">
-          <h2 class="upd-date">2026-11-10 <span class="upd-badge">最新</span></h2>
+          <h2 class="upd-date">2026-11-22 <span class="upd-badge">最新</span></h2>
+          <ul class="upd-list">
+            <li>桌面端搜索下拉不再又窄又挤：结果面板用固定宽度（最大 540px），中等宽度的窗口里输入框和结果都能看清，不再被截成横向滚动</li>
+            <li>文章配图现在会提前占好位置，网络慢时往下读不会再有「图片加载完内容突然跳一下」</li>
+            <li>手机上首页介绍那段不再把一个词拆成两行（「我们相 / 信」这类），公式胶囊也跟着归位</li>
+            <li>搜索框键盘操作更顺手：打完字立刻回车就能打开第一条结果；中文输入法选词时按回车不会误跳页</li>
+            <li>手机上点开输入框不再被系统自动放大页面</li>
+            <li>口令、项目选择、节日祝福弹窗打开时，背后页面不会再跟着滚动；关闭后停在原来的位置</li>
+            <li>暗色主题下滚动条与输入框的原生控件改成深色，不再是刺眼的浅灰</li>
+            <li>文章右侧目录：按住 Ctrl / Cmd 点击可以在新标签打开；点完焦点落在目标章节上；当前章节对读屏器可见</li>
+            <li>订阅源改按时间倒序排列；站点地图去掉搜索引擎不认的锚点条目，结果更干净</li>
+            <li>纯键盘也能进入「中国红」主题：在主题按钮上按 Shift+Enter 或 Alt+Enter</li>
+            <li>手机全屏搜索加了明确的关闭按钮；禁用 JavaScript 时不再显示点了没反应的按钮</li>
+            <li>细节打磨：宽表格可左右滑动有提示、搜索结果条数会被读屏器播报、项目卡标题可被「按标题导航」找到、弹窗里按 Tab 不再跑到浏览器地址栏</li>
+          </ul>
+        </li>
+        <li class="upd-item reveal">
+          <h2 class="upd-date">2026-11-10</h2>
           <ul class="upd-list">
             <li>浅色主题下的小号灰字（文章卡上的灰色标签、日期与说明文字）加深一档：原来的灰在浅底上只有 4.4:1，达不到无障碍 AA 的 4.5:1，现在过了</li>
             <li>《眼见不再为实》附录 B 里的两个小标题改为与全文一致的标题层级：屏幕阅读器大纲不再跳级，右侧目录里也能直接定位到这两节</li>
@@ -393,7 +413,7 @@ var _hmt = _hmt || [];
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261110a"></script>
+  <script src="assets/js/main.js?v=20261122a"></script>
 
   <div class="key-modal" id="key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" hidden>
     <div class="key-modal-backdrop" data-key-close></div>

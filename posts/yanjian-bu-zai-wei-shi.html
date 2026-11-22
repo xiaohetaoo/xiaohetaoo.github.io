@@ -97,7 +97,7 @@
   <link rel="shortcut icon" href="../assets/img/favicon.ico" />
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png" />
   <link rel="alternate" type="application/atom+xml" title="小核桃的个人博客" href="/feed.xml" />
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261110a" />
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261122a" />
   <!-- 百度统计（预渲染守卫：投机规则会预渲染本页，副本里不上报、真被点开（prerenderingchange）再跑，否则刷脏 PV） -->
   <script>
 var _hmt = _hmt || [];
@@ -115,6 +115,9 @@ var _hmt = _hmt || [];
   }
 })();
 </script>
+  <!-- 无 JS 兜底（2026-11-22）：搜索/钥匙/主题三个控件没有脚本就没有功能，
+       隐藏它们而不是留一个点不动的按钮；noscript 的<b>文章与项目兜底列表</b>不受影响。 -->
+  <noscript><style>.nav-search,#key-toggle,#theme-toggle{display:none!important}</style></noscript>
 </head>
 <body>
 
@@ -189,7 +192,7 @@ var _hmt = _hmt || [];
           <p>更具直接危害性的是深度伪造诈骗。2023年4月，福州一企业主在与“好友”的视频通话中，因对方“露脸”确认身份而放松警惕，10分钟内被AI换脸技术伪装的“好友”骗走430万元[4]。从技术原理看，现阶段的换脸拟声已能做到面部贴合、口型同步与音色克隆，仅凭肉眼与耳朵越来越难分辨真伪，防范重点必须从“看出破绽”转向“流程核验”。身份要靠多渠道确认，而不能只信“亲眼所见”。面对这一态势，监管规则陆续落地（见图1）。四部门《人工智能生成合成内容标识办法》自2025年9月1日起施行[5]，要求AI生成内容添加显式或隐式标识，配套强制性国家标准同步实施；“清朗”系列专项行动持续整治AI应用乱象；新修订《治安管理处罚法》自2026年1月1日起施行，其第二十九条对故意散布谣言者规定了拘留或者罚款处罚[6]；《刑法》第二百九十一条之一则对编造、故意传播虚假信息罪作出规定[7]。标识与溯源并不妨碍技术发展，它只是把责任划清。用AI生成的内容要说清楚，造了假要担责任。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig01-policy-timeline.jpg" alt="AI虚假信息治理政策时间轴（2023—2026）" />
+            <img loading="lazy" decoding="async" width="1200" height="391" src="../assets/img/posts/fig01-policy-timeline.jpg" alt="AI虚假信息治理政策时间轴（2023—2026）" />
             <figcaption>图1 AI虚假信息治理政策时间轴（2023—2026）</figcaption>
           </figure>
 
@@ -234,7 +237,7 @@ var _hmt = _hmt || [];
           </div>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig02-framework.jpg" alt="调查研究框架图" />
+            <img loading="lazy" decoding="async" width="1200" height="564" src="../assets/img/posts/fig02-framework.jpg" alt="调查研究框架图" />
             <figcaption>图2 调查研究框架图</figcaption>
           </figure>
 
@@ -249,7 +252,7 @@ var _hmt = _hmt || [];
           <p>主要发现可先由图3概括：AI工具使用率达99.02%，辨识测试正确率仅48.41%，两者口径不同，不作直接相减；本调查最突出的信号，是高使用与低辨识并存，以及自评信心明显高于实测水平。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig03-key-finding.jpg" alt="核心发现：高使用、低辨识" />
+            <img loading="lazy" decoding="async" width="1200" height="619" src="../assets/img/posts/fig03-key-finding.jpg" alt="核心发现：高使用、低辨识" />
             <figcaption>图3 核心发现：高使用、低辨识</figcaption>
           </figure>
 
@@ -283,7 +286,7 @@ var _hmt = _hmt || [];
           </div>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig04-sample.jpg" alt="样本构成（年级与专业类别）" />
+            <img loading="lazy" decoding="async" width="1077" height="454" src="../assets/img/posts/fig04-sample.jpg" alt="样本构成（年级与专业类别）" />
             <figcaption>图4 样本构成（年级与专业类别）</figcaption>
           </figure>
 
@@ -292,19 +295,19 @@ var _hmt = _hmt || [];
           <p>受访者AI工具使用率达99.02%，工具以国产大模型为主，豆包与DeepSeek使用最广。67.65%的受访者每周数次及以上使用，其中31人几乎每天使用（见图5）。用途以查资料、翻译、写作润色为主，生成图片、音视频次之（见图6）。九成受访者曾用AI生成内容并发布到网上，可见“用过”已是常态，缺的不是接触机会，而是判断训练。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig05-ai-usage.jpg" alt="AI工具使用广度与频率" />
+            <img loading="lazy" decoding="async" width="1200" height="382" src="../assets/img/posts/fig05-ai-usage.jpg" alt="AI工具使用广度与频率" />
             <figcaption>图5 AI工具使用广度与频率</figcaption>
           </figure>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig06-ai-purpose.jpg" alt="AI工具主要用途结构（多选，n=102）" />
+            <img loading="lazy" decoding="async" width="1200" height="382" src="../assets/img/posts/fig06-ai-purpose.jpg" alt="AI工具主要用途结构（多选，n=102）" />
             <figcaption>图6 AI工具主要用途结构（多选，n=102）</figcaption>
           </figure>
 
           <p>虚假信息的接触与风险经历见图7：经常或偶尔遇到者接近八成，52.94%有过误转经历，41.18%本人或身边遭遇过AI换脸、拟声类诈骗。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig07-contact.jpg" alt="虚假信息接触与风险经历" />
+            <img loading="lazy" decoding="async" width="1200" height="425" src="../assets/img/posts/fig07-contact.jpg" alt="虚假信息接触与风险经历" />
             <figcaption>图7 虚假信息接触与风险经历</figcaption>
           </figure>
 
@@ -313,14 +316,14 @@ var _hmt = _hmt || [];
           <p>辨识测试的总体正确率为48.41%，与在真、假之间二选一猜测的50%基线只差1.59个百分点，不能据此认定低于随机水平；虚假条目正确率（46.32%）略低于真实条目（50.49%），近三成的判断选择了“不确定”。若按816次独立判断作近似检验，双侧p约0.38；同一受访者答8题并不独立，实际不确定性只会更大。按通行判断标准，在强制二选一、把“不确定”视为弃权的前提下，p&gt;0.05即没有统计学证据表明正确率与50%基线存在实质差别，1.59个百分点的落差更可能来自抽样波动。分条目结果见图8：《人工智能生成合成内容标识办法》施行一条识别最好，个人存款计结息“新规”与8家车企“锁电”被约谈两条最差，也是“不确定”最多的条目。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig08-item-accuracy.jpg" alt="辨识测试分条目正确率与不确定率" />
+            <img loading="lazy" decoding="async" width="1200" height="480" src="../assets/img/posts/fig08-item-accuracy.jpg" alt="辨识测试分条目正确率与不确定率" />
             <figcaption>图8 辨识测试分条目正确率与不确定率</figcaption>
           </figure>
 
           <p>误判结构上，真实条目被判为虚假的有100次（24.51%），多于虚假条目被判为真实的85次（20.83%），多疑型误判略多，但差距未达显著（p≈0.21，示意见图9）；虚假条目上的“不确定”比例高于真实条目，面对假信息时的犹豫更加明显。金融政策与企业行业类信息的辨识是明显短板，带有专业细节（利率、企业名单）的谣言最难判断。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig09-confusion-matrix.jpg" alt="「判断矩阵」与误判类型示意图" />
+            <img loading="lazy" decoding="async" width="807" height="471" src="../assets/img/posts/fig09-confusion-matrix.jpg" alt="「判断矩阵」与误判类型示意图" />
             <figcaption>图9 “判断矩阵”与误判类型示意图</figcaption>
           </figure>
 
@@ -369,7 +372,7 @@ var _hmt = _hmt || [];
           <p>判断依据上，受访者最常依据来源是否权威，但真正到官方媒体或政府网站核对的比例低于看评论区的比例（见图10），“知道该看来源”与“真的去核对”之间还隔着一段距离。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig10-verification.jpg" alt="核查做法与判断依据" />
+            <img loading="lazy" decoding="async" width="1192" height="429" src="../assets/img/posts/fig10-verification.jpg" alt="核查做法与判断依据" />
             <figcaption>图10 核查做法与判断依据</figcaption>
           </figure>
 
@@ -397,7 +400,7 @@ var _hmt = _hmt || [];
           <p>治理态度上，受访者对平台技术治理的期待最高，个人责任项落在半数以下，学校开设课程的支持率在七项正向陈述中最低，治理期待呈现出重平台、轻自身的倾向（同意率排序见图11）。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig11-attitude.jpg" alt="八项治理态度同意率" />
+            <img loading="lazy" decoding="async" width="1200" height="406" src="../assets/img/posts/fig11-attitude.jpg" alt="八项治理态度同意率" />
             <figcaption>图11 八项治理态度同意率</figcaption>
           </figure>
 
@@ -440,7 +443,7 @@ var _hmt = _hmt || [];
           <p>还有一层分寸要把握：核查的目的是分级信任，不是怀疑一切。拿不准的时候，恰当的做法是“存疑、不转”，而不是直接判定为假。把真实消息当作谣言，和轻信谣言一样会制造混乱。分得清“待核实”与“已判假”，才算真正掌握了方法。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig12-five-steps.jpg" alt="「先核后转」五步快速核查法" />
+            <img loading="lazy" decoding="async" width="1200" height="320" src="../assets/img/posts/fig12-five-steps.jpg" alt="「先核后转」五步快速核查法" />
             <figcaption>图12 “先核后转”五步快速核查法</figcaption>
           </figure>
 
@@ -463,7 +466,7 @@ var _hmt = _hmt || [];
           <p>净化网络信息生态，靠任何单一主体都办不到。政府出规则、抓执法，平台管技术和分发，学校做素养教育，家庭负责日常提醒，媒体守专业底线，网民自己做到“先核后转”。六方各管一段，接起来才有“不敢造、不能传、不想信”的效果（见图13）。大学生在这个共同体里既是受益者，也是建设者。管好自己的每一次转发，参加一次辟谣科普，提醒家人防范AI诈骗，都是力所能及的事。</p>
 
           <figure>
-            <img loading="lazy" decoding="async" src="../assets/img/posts/fig13-governance.jpg" alt="多元协同的治理共同体" />
+            <img loading="lazy" decoding="async" width="1002" height="627" src="../assets/img/posts/fig13-governance.jpg" alt="多元协同的治理共同体" />
             <figcaption>图13 多元协同的治理共同体</figcaption>
           </figure>
 
@@ -733,7 +736,7 @@ var _hmt = _hmt || [];
     </div>
   </footer>
 
-  <script src="../assets/js/main.js?v=20261110a"></script>
+  <script src="../assets/js/main.js?v=20261122a"></script>
 
   <div class="key-modal" id="key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" hidden>
     <div class="key-modal-backdrop" data-key-close></div>
