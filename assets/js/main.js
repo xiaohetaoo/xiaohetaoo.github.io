@@ -44,18 +44,21 @@
 
   /* ---------- 0. 深浅主题切换 ---------- */
   // json 数据的缓存版本号，跟页面资源的 ?v= 一起升，避免部署后浏览器还拿旧 json
-  var DATA_VER = "20261122a";
+  var DATA_VER = "20261124a";
 
   var themeBtn = document.getElementById("theme-toggle");
   var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
   var MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
   var CN_ICON = '<svg viewBox="0 0 24 24" fill="none"><polygon points="12,2 14.47,8.6 21.51,8.91 15.99,13.3 17.88,20.09 12,16.2 6.12,20.09 8.01,13.3 2.49,8.91 9.53,8.6" fill="#de2910"/></svg>';
   var syncTheme = function () {
+    // 没有主题按钮就没有可同步的对象：整函数早退，别只在第一行做半截守卫
+    //（下面几行原本裸取 themeBtn.innerHTML，口径不一致；2026-11-23 统一）
+    if (!themeBtn) return;
     var cur = document.documentElement.getAttribute("data-theme");
     // 中国红原先只能靠「长按 1 秒」进入，纯键盘用户无法抵达（2026-11-22 补键盘路径）。
     // 这里把快捷键声明给屏读器（Shift/Alt + Enter 或空格 = 长按的等价操作），
     // 并在常态标签里带上提示——只写「切换深浅主题」时，键盘用户无从得知还有第三态。
-    if (themeBtn) themeBtn.setAttribute("aria-keyshortcuts", "Shift+Enter Alt+Enter");
+    themeBtn.setAttribute("aria-keyshortcuts", "Shift+Enter Alt+Enter");
     if (cur === "cn-red") {
       themeBtn.innerHTML = CN_ICON;
       themeBtn.setAttribute("aria-label", "中国红主题（点击或 Shift+Enter 切回明暗主题）");
@@ -1450,7 +1453,8 @@
   }
   var loadPosts = makeJsonCache("posts.json");
 
-  /* 站内显示序 = 置顶优先 → 最后更新倒序（列表 / 侧栏 / post-nav 回填 / feed 全部同源此序）：
+  /* 站内显示序 = 置顶优先 → 最后更新倒序（列表 / 侧栏 / post-nav 回填 同源此序；
+     feed.xml 自 2026-11-22 起按 updated 降序另算，不再走本函数）：
      排序键 = posts.json 的 updated（最后修订日），无修订回落发布 date（2026-10-05 起）；
      主键并列时再回落发布日倒序（次级键），同日修订的文章顺序稳定可解释。
      修订过的文章按修订日上浮，但**显示**的日期仍是发布日（首页/归档卡片不变），
@@ -1717,7 +1721,9 @@
       close();
       it.el.scrollIntoView({ behavior: (reducedMotion || staticMode || instant) ? "auto" : "smooth", block: "center" });
       flash(it.el);
-      try { window.history.replaceState(null, "", "#g=" + encodeURIComponent(it.zh)); } catch (e) {}
+      // 只换 hash、保留 pathname 与 search：裸 "#g=..." 会把 ?theme= / ?static= 等
+      // 参数一并抹掉，跳转后的地址再分享就丢了主题（与 5.4 文章搜索的 URL 同步同口径，2026-11-24）
+      try { window.history.replaceState(null, "", window.location.pathname + window.location.search + "#g=" + encodeURIComponent(it.zh)); } catch (e) {}
       // 触屏：跳完收键盘（否则软键盘盖住落点）；桌面保留焦点，键盘用户还能接着搜
       try { if (!window.matchMedia("(hover: hover)").matches) input.blur(); } catch (e) {}
     }
@@ -2070,14 +2076,14 @@
           if (q && !shown.length) {
             hint.hidden = false;
             hint.className = "search-empty";
-      hint.setAttribute("role", "status");
-      hint.setAttribute("aria-live", "polite");
+            hint.setAttribute("role", "status");
+            hint.setAttribute("aria-live", "polite");
             hint.textContent = "没有找到相关项目，换个关键词试试？";
           } else if (q) {
             hint.hidden = false;
             hint.className = "search-hint";
-      hint.setAttribute("role", "status");
-      hint.setAttribute("aria-live", "polite");
+            hint.setAttribute("role", "status");
+            hint.setAttribute("aria-live", "polite");
             hint.innerHTML = "找到 <b>" + shown.length + "</b> 个与「" + esc(query.trim()) + "」相关的项目";
           } else {
             hint.hidden = true;
@@ -2152,6 +2158,12 @@
       }
     }
     markScrollables();
+    // 首次标记时字体 / 图片可能还没到：等它们落位再算一次，否则「字体后到才溢出」
+    // 的表会一直漏标（只有 resize 才重算）（2026-11-23）
+    window.addEventListener("load", markScrollables);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(markScrollables, function () {});
+    }
     // 视口变化会改变是否溢出（旋转屏幕 / 拖窗口）
     var t = null;
     window.addEventListener("resize", function () {
@@ -2200,11 +2212,15 @@
      不维护计数器——计数器一旦漏配对就会永久锁死页面。锁住时给 <html> 挂
      .modal-open（overflow:hidden）+ 写入 --modal-scrollbar-w 补偿滚动条宽度，
      内容不会因为滚动条消失而横跳。搜索下拉不是模态，不锁（见 style.css）。 */
-  function syncModalScrollLock() {
-    var root = document.documentElement;
+  // 三个模态弹窗是否有一个开着（滚动锁与「Esc 归最上层」共用同一套 DOM 判据）
+  function overlayAboveSearch() {
     var km = document.getElementById("key-modal");
     var pm = document.getElementById("proj-modal");
-    var anyOpen = !!(km && !km.hidden) || !!(pm && !pm.hidden) || !!document.getElementById("fst-modal");
+    return !!(km && !km.hidden) || !!(pm && !pm.hidden) || !!document.getElementById("fst-modal");
+  }
+  function syncModalScrollLock() {
+    var root = document.documentElement;
+    var anyOpen = overlayAboveSearch();
     if (anyOpen) {
       if (!root.classList.contains("modal-open")) {
         var sbw = window.innerWidth - root.clientWidth;
@@ -2818,8 +2834,9 @@
         if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
         target.focus({ preventScroll: true });
       } catch (e) {}
-      // 更新 hash 但不触发额外跳转
-      try { history.replaceState(null, "", "#" + id); } catch (e) {}
+      // 更新 hash 但不触发额外跳转；保留 search，避免 ?theme= / ?static= 被抹掉
+      // （与 5.4 / 5.5 的 URL 写法同口径，2026-11-24）
+      try { history.replaceState(null, "", window.location.pathname + window.location.search + "#" + id); } catch (e) {}
     });
 
     // 滚动联动：当前章节 = 距离视口顶部（0）最近、且 top ≤ 0 的那个 h2/h3
@@ -3383,6 +3400,7 @@
       if (t.closest(".post-card")) return;
       if (t.closest(".nav-project")) return;
       if (t.closest(".search-hint")) return;
+      if (t.closest(".search-empty")) return; // 「没找到」提示也在列表区内，误触它不该把刚打的词连同面板一起关掉（2026-11-23）
       if (t.closest(".nav-search-label")) return;
       // 其他空白区域：关
       setOpen(false);
@@ -3570,6 +3588,9 @@
        放在 Ctrl+K 之前：同一个 keydown 事件里先处理关闭，避免再走打开逻辑。 */
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || !open) return;
+      // 搜索上方还压着弹窗（口令 / 项目 / 节日）时，Esc 归最上层：弹窗自己的 document
+      // 兜底会关它，这里不能再把关搜索也算上，否则一次 Esc 两层一起消失（2026-11-23）
+      if (overlayAboveSearch()) return;
       // 焦点在输入框时上面两个分支已处理过（会 preventDefault 后 return），
       // 这里只在「事件没被处理」的情况下补刀——重复调用 setOpen(false) 是幂等的
       setOpen(false);
@@ -3591,6 +3612,10 @@
       // 项目选择弹窗（8.5，同为 z 220）开着时同理不拉起
       var projModalNow = document.getElementById("proj-modal");
       if (projModalNow && !projModalNow.hidden) return;
+      // 首页开场动画期间（暗纱 z 150 + 星尘 z 151，且 body.inert 锁交互）同理：
+      // 此时 input.focus() 被 inert 吞掉，只会留下一层看不见、点不着的半开搜索
+      // （2026-11-24 补，与上面三个弹窗守卫同口径）
+      if (document.documentElement.classList.contains("intro-pending")) return;
       e.preventDefault();
       setOpen(!open);
     });
@@ -3603,6 +3628,13 @@
     window.addEventListener("pageshow", function (e) {
       if (!e.persisted || !open) return;
       open = false;
+      // 作废还在飞的渲染代次与「已渲染查询」：恢复后 panel.innerHTML 已清空，
+      // renderedQ 若还留着旧值，再输入同一词会在 120ms 防抖窗口内命中
+      // 「q === renderedQ」而跳过重绘——Enter 面对空面板无路可走（2026-11-23）
+      searchGen++;
+      renderedQ = "";
+      clearTimeout(debounce);
+      clearTimeout(mobileDebounce);
       wrap.classList.remove("open");
       panel.classList.remove("open");
       panel.hidden = true;
@@ -3900,14 +3932,16 @@
     }
     // Enter 键提交（不抢 Shift+Enter / IME 组合键）
     input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      // keyCode 229：Safari 在 compositionend 之后补发的那次 Enter 仍带 229 而 isComposing 已是
+      // false——不拦会把正在组的词当口令提交（与 4.4 移动搜索同一口径，2026-11-23）
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         submitOnce();
       }
     });
-    // 弹窗内 Esc 关闭；Enter 不阻止默认（用户按 Enter 也许想换行？这里没换行，简单允许默认）
+    // 弹窗内 Esc 关闭；IME 组字中的 Esc 是「取消候选」，不关弹窗
     modal.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         setOpen(false);
       }
@@ -3915,7 +3949,7 @@
     // 全局兜底：弹窗打开时按 Esc 也关（防止焦点跑到 nav）；Tab 在弹窗内循环（2026-11-22）
     document.addEventListener("keydown", function (e) {
       if (modal.hidden) return;
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.isComposing && e.keyCode !== 229) {
         setOpen(false);
         return;
       }

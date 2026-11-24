@@ -885,7 +885,8 @@
       var DRAG = 3.2;   // 线性空气阻力 1/s，终端速度 = G/DRAG = 625px/s（纸片该有的量级）
       var W = window.innerWidth, H = window.innerHeight;
       // 视口尺寸会变（旋转/缩放窗口）：入场两三秒内跟着更新，回收边界才不会按旧尺寸误判
-      window.addEventListener("resize", function () { W = window.innerWidth; H = window.innerHeight; });
+      var onResize = function () { W = window.innerWidth; H = window.innerHeight; };
+      window.addEventListener("resize", onResize);
       var PER = W < 700 ? 28 : 46;   // 每侧片数：够热闹又不至于糊成一片
 
       var ps = [];
@@ -950,10 +951,16 @@
           if (p.y > H + 90 || p.x < -110 || p.x > W + 110) {   // 出画即回收
             p.dead = true;
             alive--;
-            p.el.style.display = "none";
+            p.el.remove();   // 直接摘节点（原为 display:none，会把几十个空 <i> 留在 DOM 里）
           }
         }
         if (alive > 0) requestAnimationFrame(frame);
+        else {
+          // 喷完收摊（2026-11-24）：摘掉 resize 监听并清空粒子表，
+          // 否则这个闭包会带着 90 来个粒子对象与元素引用常驻整页生命周期
+          window.removeEventListener("resize", onResize);
+          ps.length = 0;
+        }
       }
       requestAnimationFrame(frame);
     })();

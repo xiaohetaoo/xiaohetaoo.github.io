@@ -197,15 +197,19 @@
      顶部用柔光晕替代硬渐变条，标题渐变沿用全站 hero 的三色套路。
      阴影分主题：深色用黑影，浅色/中国红换成各自深色低透明度（同 style.css 卡片做法）。 */
   var CSS =
-    ".fst-modal{position:fixed;inset:0;z-index:var(--z-modal);display:flex;align-items:center;" +
-    "justify-content:center;padding:16px;overflow-y:auto;overscroll-behavior:contain}" +
+    /* 居中交给 .fst-panel 的 margin:auto（2026-11-23，同 style.css .key-modal 的改法）：
+       flex 的 align/justify:center 在面板高过容器时上下对称溢出，顶部那截滚不到 */
+    ".fst-modal{position:fixed;inset:0;z-index:var(--z-modal);display:flex;" +
+    "padding:16px;overflow-y:auto;overscroll-behavior:contain}" +
     ".fst-modal[hidden]{display:none}" +
     /* 蒙层三主题恒为深黑（浅色/cn-red 也不变浅）：节日祝福是全屏仪式感弹窗，深蒙层
        更聚焦，庄重款还特意加深——有意与 key-modal 的浅底蒙层口径不同（20261002e 拍板保留） */
-    ".fst-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);" +
+    /* 蒙层用 fixed（2026-11-24，同 style.css .key-modal-backdrop）：.fst-modal 自己可滚，
+       absolute 蒙层会随内容滚走，面板高过视口时底部露出一条没压暗的原始页面 */
+    ".fst-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);" +
     "backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;" +
     "animation:fst-fade .2s var(--ease-out) both}" +
-    ".fst-panel{position:relative;isolation:isolate;width:100%;max-width:400px;background:var(--bg-panel);" +
+    ".fst-panel{position:relative;isolation:isolate;width:100%;max-width:400px;margin:auto;background:var(--bg-panel);" +
     "border:1px solid var(--border-strong);border-radius:var(--radius-lg);" +
     "padding:34px 30px 28px;text-align:center;overflow:hidden;" +
     "box-shadow:0 24px 70px rgba(0,0,0,.5),0 4px 14px rgba(0,0,0,.28);" +
@@ -325,7 +329,8 @@
 
     var prevFocus = document.activeElement;
     var closeBtn = root.querySelector(".fst-close");
-    if (closeBtn) closeBtn.focus();
+    // preventScroll 与站内其它 focus 调用同口径（2026-11-23）：聚焦不该顺带滚动页面
+    if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); } }
 
     function close() {
       root.remove();
@@ -346,7 +351,9 @@
       /* skip-link 的 inert 由「最后一个还开着的弹窗」持有：口令弹窗还开着时它
          仍压着 skip-link，这里不摘（key-modal 关闭时会按 fstOpen 归还，20261002e） */
       if (skipLink && !keyOpen && !projOpen) skipLink.removeAttribute("inert");
-      if (prevFocus && prevFocus.focus) prevFocus.focus();
+      // 还焦点不带动滚动：prevFocus 可能是页面深处的元素（例如从正文中途打开预览），
+      // 裸 focus() 会把它滚进视口、把用户读到的位置弄丢（2026-11-23，同站内口径）
+      if (prevFocus && prevFocus.focus) { try { prevFocus.focus({ preventScroll: true }); } catch (e) {} }
     }
     function onKey(e) {
       if (e.key === "Escape") {

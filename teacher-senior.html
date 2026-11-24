@@ -191,9 +191,32 @@
       .staff-art { top: 8%; }
       .notes { opacity: 0.55; }
     }
+    /* 极矮视口（横屏手机，高 ≤480px）：body 是 overflow:hidden，诗文居中后上下对称溢出、
+       裁掉的部分滚不回来。收一档行距与标题间距，保证整首诗完整可见
+       （2026-11-24，三张恩师画页同口径；本页诗文是 grid 居中，不需要动顶距） */
+    @media (max-height: 480px) {
+      .scene-title { margin-bottom: 12px; }
+      .poem { line-height: 1.9; }
+    }
     @media (prefers-reduced-motion: reduce) {
       /* .blob 无动画不列（早年误留的死选择器）；真正要停的是诗文区的入场类 */
       .scene-copy > * { animation: none !important; }
+    }
+    /* 打印（2026-11-24 补，三张恩师画页同口径）：本页是深底浅字的氛围画，
+       浏览器默认不输出背景图形 → 直接打印就是「白纸上印白字」，整首诗看不见。
+       这里把装饰层整层摘掉（main 下除诗文外的一切）、诗文改深字白底，
+       并放开 body 的 overflow:hidden 与 100dvh 限高，让纸面按内容流排版。 */
+    @media print {
+      html, body { height: auto; min-height: 0; overflow: visible; background: #fff !important; }
+      body::after { display: none !important; }
+      .stage { display: block; min-height: 0; overflow: visible; }
+      .stage > *:not(.scene-copy) { display: none !important; }
+      .scene-back { display: none !important; }
+      .scene-copy { position: static; width: auto; margin: 0; }
+      .scene-copy::before { display: none !important; }
+      .scene-copy > * { animation: none !important; }
+      .scene-title { color: #111 !important; text-shadow: none !important; }
+      .poem { color: #222 !important; }
     }
   </style>
 </head>

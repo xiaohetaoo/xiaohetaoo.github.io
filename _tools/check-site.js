@@ -3,18 +3,20 @@
  * 用法：node D:\zcode\web\_tools\check-site.js（或 cd web 后 node _tools/check-site.js）
  * 位置：脚本自 2026-10-17 起住在 web/_tools/ 并入库——放 `_` 开头目录是刻意的：
  *       GitHub Pages 跑 Jekyll，会跳过 `_` 开头的文件/目录，所以它随仓库走、但不会被发布到站上。
- * 全绿才 commit。覆盖 24 道门禁（2026-10-17 审查批从 19 扩到 24，并加固 13 处旧漏洞；
- * 加固口径经 _mutate-gates.js 变异测试验证：17 拦下 / 0 逃逸 / 5 应通过）：
+ * 全绿才 commit。覆盖 32 道门禁（2026-10-17 审查批从 19 扩到 24，并加固 13 处旧漏洞；
+ * 加固口径经 _mutate-gates.js 变异测试验证：17 拦下 / 0 逃逸 / 5 应通过；
+ * 2026-10-18 / 10-21 / 11-22 三批补到 32，见各条日期）：
  *   0. 必需文件存在性（缺文件转成具名 FAIL，不再抛 Node 栈）
  *   1. 版本三件套（DATA_VER == 全部 HTML 的 ?v=；?v= 正则统一、外链排除、
  *      空值拦下、每页至少一个站内 ?v=——自包含页与 _template 豁免）
  *   2. 全部 JSON-LD 可解析（type 属性支持单/双引号与额外属性）
  *   3. 文章数链：posts.json / feed.xml / sitemap / posts 页数 / index+archive noscript
  *      （noscript 按解析后路径分类，绝对根 /posts/ 也认；嵌套 li 不虚增）
- *   4. 项目数链：projects.json / projects.html ItemList / sitemap #p= / index+projects noscript
+ *   4. 项目数链：projects.json / projects.html ItemList / index+projects noscript
  *      （noscript 顺序 == sortProjects；标题解码 HTML 实体）
  *   5. ItemList 顺序（含 position 连续）== sortProjects 显示序
- *   6. sitemap 文章 slug 集合、项目锚点集合、<loc> 无重复、顶层 9 页齐全、总数
+ *   6. sitemap 文章 slug 集合、<loc> 无 fragment（2026-11-22）、<loc> 无重复、
+ *      顶层 9 页齐全、总数 == 9 + 文章数（项目锚点 #p= 已移除）
  *   7. 每篇文章 post-nav 静态链 == sortPosts 邻居（含首/末篇 ghost；nav 恰好一个、
  *      class 允许多值、href 认 ../posts/ 等价写法）
  *   8. feed.xml 结构：根子元素白名单 + 游离文本 0 + 标签配对正确（xmlScan 标签栈，
@@ -24,6 +26,7 @@
  *      扩展名含 .mjs/.md/.svg/.yml 与 CNAME 等无扩展名文件；本脚本按全路径豁免）
  *   10.5 模板占位残留（TODO / __SLUG__ / __DATE__ 等，posts/ 已发布页 0 命中）
  *   11. feed entry 级：必备子元素齐全、id==link、category == posts.json tags
+ *   11b. feed entry 顺序：<updated> 非递增（2026-11-22，feed 不再跟 sortPosts 的置顶序）
  *   12. sitemap 文章条目 lastmod 数值 == updated||date（修订上浮口径）
  *   13. 站内 stylesheet/script 引用必须带 ?v=（rel 支持单/双/无引号与多值、
  *      preload as=style、@import）
@@ -306,7 +309,6 @@ const feedEntries = (feedCleanForCount.match(/<entry(?:\s[^>]*)?>/g) || []).leng
 const feedSelfClosed = (feedCleanForCount.match(/<entry\s*\/>/g) || []).length;
 const sitemapLocs = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const sitemapPosts = sitemapLocs.filter((u) => u.includes('/posts/'));
-const sitemapProjects = sitemapLocs.filter((u) => u.includes('#p='));
 const idxNs = fallbackCounts(read('index.html'));
 const arcNs = fallbackCounts(read('archive.html'));
 const prjNs = fallbackCounts(read('projects.html'));

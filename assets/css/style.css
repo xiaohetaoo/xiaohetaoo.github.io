@@ -745,6 +745,7 @@ button {
   border-radius: 3px;
 }
 .side-list::-webkit-scrollbar-thumb:hover,
+.game-search-results::-webkit-scrollbar-thumb:hover,
 .nav-search-results::-webkit-scrollbar-thumb:hover {
   background: var(--text-3);
 }
@@ -893,9 +894,16 @@ button {
     overflow-y: auto;
     padding-right: 5px;
   }
-  /* 目录挂上后：两个列表平分侧栏可用高度，避免任一被单独 max-height 卡死 */
+  /* 目录挂上后：两个列表共用侧栏可用高度，避免任一被单独 max-height 卡死。
+     但只放开上限还不够（2026-11-24 修）：.side-list 是 flex:1 1 0%（基准 0），
+     .side-toc 是 0 1 auto（基准 = 内容高）。目录很长时——exist-error 38 项、
+     yanjian-bu-zai-wei-shi 37 项，约 1000px——它先把可用高度吃满，留给列表的
+     自由空间为 0 甚至为负，而基准 0 的列表不参与收缩，于是「文章导航」被压成
+     0 高整块消失（1366×768 之类的矮屏尤其明显）。给列表一个约 3 行的可读下限，
+     超出的部分由目录自己滚（它 overflow-y:auto，可收缩）。 */
   .post-page .container:has(.post-sidebar) .post-sidebar:has(.side-toc) .side-list {
     max-height: none;
+    min-height: 152px;
   }
 }
 
@@ -1294,6 +1302,50 @@ button.project-card {
 
 .back-link:hover {
   color: var(--accent-bright);
+}
+
+/* 返回链接的箭头图标：与 .nav-links svg / .nav-search-btn svg 同口径收进样式表
+   （2026-11-24）。此前 24 个页面各写一遍 style="width:15px;height:15px"，
+   是全站唯一一处靠行内样式定尺寸的图标，改样式时容易漏改 */
+.back-link svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- 404 页专属排版（2026-11-24 从行内 style 抽出） ----------
+   原先这几处都写在 404.html 的 style="" 里：行内样式优先级最高，既躲开了主题/断点
+   体系，也压过了打印块里的 .container 归零（打印 404 会顶着 132px 空白）。
+   这里用 .container.nf-wrap 这类复合选择器（0,2,0）保持与行内一致的胜出关系——
+   ≤640 / ≤359 的 .container 横向内边距压缩仍不生效，视觉与改动前逐像素一致；
+   打印块另有一条同选择器的归零规则（见文件末 @media print）。 */
+.container.nf-wrap {
+  max-width: 720px;
+  padding: 132px 24px 80px;
+}
+
+.nf-code {
+  margin: 12px 0 4px;
+  font-size: clamp(40px, 7vw, 72px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+p.nf-desc {
+  margin: 0 0 28px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+
+.nf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+}
+
+.nf-actions .back-link {
+  margin-bottom: 0;
 }
 
 .article {
@@ -2619,6 +2671,16 @@ button.project-card {
   color: var(--text-3);
 }
 
+/* 歌词段间空行（《坤坤曲》用 <p class="lyric-gap"></p> 作段落分隔符）。
+   2026-11-24 补：此前这个类没有任何规则，空 <p> 高度为 0、上下外边距又是相邻可折叠的，
+   与前后段的 1.15em 一起折成同一个 1.15em —— 六个分隔符实际一行都没空出来，
+   段与段黏在一起。给它一个真实行高（1.85em = 正文一个行框）并清掉自己的上边距，
+   段间总留白 = 1.85em + 后段的 1.15em，正好比普通段距多出一整行。 */
+.prose p.lyric-gap {
+  margin-top: 0;
+  height: 1.85em;
+}
+
 /* ---------- 文章搜索 ---------- */
 .post-search {
   position: relative;
@@ -2830,20 +2892,26 @@ html.theme-anim::view-transition-new(root) {
 .nav-search-results .post-card {
   min-height: 0;
   padding: 12px 14px;
-  /* 2026-11-22：面板宽度固定 500px（与视口无关），不能跟随 ≤768px 的整页竖排
-     布局（那条是为整宽列表设计的），否则 641–768px 视口下每张结果卡被拉到 180px。
-     这里显式保持三列并收窄日期列，让标题有更多横向空间。 */
-  grid-template-columns: 82px 1fr auto;
-  gap: 14px;
-  align-items: baseline;
 }
-.nav-search-results .post-card .meta-col {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-.nav-search-results .post-card .date {
-  font-size: 11.5px;
+/* 2026-11-22：桌面面板宽度固定 540px（与视口无关），不能跟随 ≤768px 的整页竖排
+   布局（那条是为整宽列表设计的），否则 641–768px 视口下每张结果卡被拉到 180px。
+   这里显式保持三列并收窄日期列，让标题有更多横向空间。
+   2026-11-23：限定 min-width: 641px —— ≤640 的移动面板宽 = 100vw（320–390px），
+   三列会把标题/摘要挤到 ~150px；移动端恢复 ≤768 那条竖排布局（即 2026-11-22 之前的移动观感）。 */
+@media (min-width: 641px) {
+  .nav-search-results .post-card {
+    grid-template-columns: 82px 1fr auto;
+    gap: 14px;
+    align-items: baseline;
+  }
+  .nav-search-results .post-card .meta-col {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .nav-search-results .post-card .date {
+    font-size: 11.5px;
+  }
 }
 /* 面板里没有 .post-list 容器提供 gap，文章卡间距自己兜（桌面面板 / 移动端 mobile-list 都在此选择器范围内） */
 /* 下拉结果里的文章卡是压缩版：纵向间距与标题字号收窄、摘要仍截两行，面板要一屏放得下多条 */
@@ -2938,7 +3006,9 @@ html.theme-anim::view-transition-new(root) {
   border-color: var(--accent-border);
   background: var(--accent-dim);
 }
-/* 搜索展开时三个页面链接让位（JS 在 nav 上挂 nav-search-open），GitHub 入口保留。
+/* 搜索展开时三个页面链接让位（JS 在 nav 上挂 nav-search-open）；GitHub 入口自 2026-11-22
+   起同步隐藏（.nav-cta 一起 display:none），把横向空间让给输入框——此前「入口保留」
+   的口径已作废，见下方 2026-11-22 注释。
    必须真正让出布局宽度：transform: scaleX(0) 只改绘制、不释放占位，600px 输入框会把
    导航挤爆（641–1063px 视口下输入框被裁、GitHub 入口出屏，20260909b 修）。
    display: none 直接移出 flex 流，宽度归零，同时移出 Tab 序列与无障碍树。
@@ -3975,18 +4045,24 @@ html.nav-side:not(.theme-anim)::view-transition-new(root) {
   inset: 0;
   z-index: var(--z-modal);
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 16px;
   /* 2026-11-22：背景滚动锁住后（html.modal-open），弹窗自己要能滚——
      否则矮屏/横屏下内容高于视口时下半截点不到键盘也够不着。 */
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* 2026-11-23：居中改由面板的 margin: auto 承担（见 .key-modal-panel），不再用
+     align-items / justify-content: center —— flex 居中遇到「面板比容器高」时上下对称溢出，
+     顶部溢出区是滚不到的负方向：矮屏 + 键盘弹起时标题和关闭按钮会被裁在视口上方。
+     auto 边距在有余量时居中、没余量时归零贴顶，overflow-y:auto 才真的能滚到每一处。 */
   /* 自身不进场动画，让 backdrop 和 panel 自己表演 */
 }
 
 .key-modal-backdrop {
-  position: absolute;
+  /* fixed 而非 absolute（2026-11-24）：.key-modal 现在自己可滚（overflow-y:auto），
+     absolute 的遮罩只铺满「容器 padding 盒」那一屏并随内容一起滚走——面板高过视口时
+     往下滚，底部会露出一条没有压暗、没有模糊的原始页面。fixed 让它始终钉在视口上。
+     父级 .key-modal 无 transform/filter，fixed 的包含块仍是视口，几何与原来一致。 */
+  position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
@@ -3999,6 +4075,7 @@ html.nav-side:not(.theme-anim)::view-transition-new(root) {
   position: relative;
   width: 100%;
   max-width: 420px;
+  margin: auto;   /* flex 容器内 auto 边距 = 双轴居中，且溢出时可滚（见 .key-modal 注释） */
   background: var(--bg-panel);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -4478,6 +4555,9 @@ html.intro-pending .reveal {
     display: none !important;
   }
   .container { max-width: none; padding: 0; }
+  /* 404 页的容器用了复合选择器（0,2,0），上面那条压不过它，这里同级归零，
+     否则打印 404 会顶着 132px 的空白页眉（2026-11-24） */
+  .container.nf-wrap { max-width: none; padding: 0; }
   /* 渐显动画没被滚动触发（打印不走 IntersectionObserver）时不能让内容消失 */
   .js .reveal { opacity: 1 !important; transform: none !important; filter: none !important; }
   h1, h2, h3, .project-card .p-title { color: var(--text-strong); page-break-after: avoid; }
@@ -4513,6 +4593,21 @@ html.intro-pending .reveal {
   .prose ul { list-style: disc outside; }
   .prose ol { list-style: decimal outside; }
   .prose ul > li::before { display: none; }
+  /* 更新历史页的条目符号（2026-11-24 补）：.upd-list li::before 也是 background 画的
+     圆点，打印不输出背景 → 纸上每条更新没有符号。恢复原生标记、退回普通流。
+     时间轴主线与节点圆点（.upd-timeline::before / .upd-item::before）是纯装饰，随背景一起
+     消失即可，日期本身就是分隔。
+     ⚠ 与上面 .upd-badge 同一个坑：.upd-list 的基线条在本 print 块**之后**（样式表末尾，
+     见「更新历史页」段），同权重 (0,1,0) 下后者按源序胜出——不加 !important 的话
+     display:grid / list-style:none / padding:0 会全部把这里覆盖掉，纸面变成
+     「没有圆点、也没有原生圆点、只剩左缩进」的裸文字（2026-11-24 自审实测三条全被压过）。 */
+  .upd-list {
+    display: block !important;      /* 基线条是 grid（li 靠 ::before 圆点，打印不输出） */
+    list-style: disc outside !important;
+    padding-left: 1.4em !important;
+  }
+  .upd-list li { padding-left: 0 !important; margin-bottom: 6px; }
+  .upd-list li::before { display: none; }
   /* 「最新」徽标（updates.html）是 accent 底 + 白字：打印不输出背景 → 白字叠白纸不可见。
      换成实色字 + 描边保持"徽标"的视觉重量，别用背景传达信息。
      注意：.upd-badge 的基线条在**本 print 块之后**（样式表末尾），同权重 (0,1,0) 下
@@ -4522,7 +4617,7 @@ html.intro-pending .reveal {
     background: none !important;
     color: var(--text-strong) !important;
     border: 1px solid var(--text-3) !important;
-    font-weight: 700;
+    font-weight: 700 !important;   /* 基线条同为 .upd-badge（0,1,0）且在 print 块之后，不加 !important 会被 600 压回 */
   }
 }
 
@@ -4708,10 +4803,10 @@ html.intro-pending .reveal {
   /* 可横滑的可发现性（2026-11-22）：横向滚动条常驻并加粗一点，
      否则手机上看不出这张表还能左右拖（脚本会再补 aria-label 说明）。 */
   scrollbar-width: thin;
+  /* 让滚动条在支持 overlay 的浏览器里也占位可见，并给一点内边距避免贴边裁切
+     （2026-11-23：原为紧随其后的同选择器第二条规则，合并到这一条） */
+  padding-bottom: 2px;
 }
-
-/* 让滚动条在支持 overlay 的浏览器里也占位可见，并给一点内边距避免贴边裁切 */
-.prose .table-scroll { padding-bottom: 2px; }
 .prose .table-scroll::-webkit-scrollbar { height: 8px; }
 .prose .table-scroll::-webkit-scrollbar-thumb {
   background: var(--border-strong);
@@ -4800,6 +4895,12 @@ html.modal-open body {
 }
 html.modal-open body {
   padding-right: var(--modal-scrollbar-w, 0px);
+}
+/* fixed 的 nav 不在 body 盒内，吃不到上面那条补偿：滚动条消失后它仍铺满整个视口，
+   nav-inner 居中在 (W) 而 body 内容居中在 (W − sbw)，品牌 / 链接整体右错 sbw/2
+   （经典滚动条桌面约 7–8px），关弹窗时再跳回。按同一宽度收右缘（2026-11-23） */
+html.modal-open .nav {
+  right: var(--modal-scrollbar-w, 0px);
 }
 
 /* ---------- iOS 聚焦缩放兜底（2026-11-22） ----------
