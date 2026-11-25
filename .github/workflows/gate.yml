@@ -1,0 +1,47 @@
+name: 站点门禁
+
+# 目的：把「改完必须跑 _tools/check-site.js」从人的记性变成机器的强制。
+# 门禁脚本与站点同仓（_tools/ 因 `_` 前缀不会被 Jekyll 发布），所以 CI 直接跑仓内副本，
+# 不需要额外安装任何依赖——纯 Node，无 npm install。
+#
+# 触发面刻意选「所有会改到站点的入口」：
+#   - push 到 main：每次改动都验（推错了当场红灯，而不是等下次发现）
+#   - 任何分支的 PR：合并前就拦住
+#   - 手动 dispatch：本地改完想先在远端验一遍时用
+# 不加 paths 过滤：门禁会校验全站一致性，只改一个 HTML 也可能让另一处失配。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # 同一分支只保留最新一次：连续 push 时旧运行自动取消，省额度也避免「旧提交红/新提交绿」混淆
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-site:
+    name: check-site.js（32 道门禁）
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+        with:
+          # 门禁不读 git 历史，浅克隆即可
+          fetch-depth: 1
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          # 门禁只用到 fs/path 等基础 API；指定 LTS 以免 runner 预装版本漂移
+          node-version: '20'
+
+      - name: 运行门禁
+        # 脚本内部全绿时 exit 0、有失败时 exit 1，直接交给 CI 判定
+        run: node _tools/check-site.js

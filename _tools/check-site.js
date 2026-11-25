@@ -595,8 +595,11 @@ const scanHits = [];
 for (const fp of walk(WEB, [])) {
   const rel = path.relative(WEB, fp);
   fs.readFileSync(fp, 'utf8').split(/\r?\n/).forEach((line, i) => {
+    // GitHub Actions 的表达式 `${{ ... }}` 是合法语法（gate.yml 的 concurrency 分组要用），
+    // 先整段剥掉再查占位符，否则每加一个 workflow 就被误判一条；裸 `{{` 仍然会被抓（2026-11-25）
+    const scannable = line.replace(/\$\{\{[^}]*\}\}/g, '');
     for (const mk of MARKERS) {
-      if (line.includes(mk)) { scanHits.push(rel + ':' + (i + 1) + ' ' + mk); break; }
+      if (scannable.includes(mk)) { scanHits.push(rel + ':' + (i + 1) + ' ' + mk); break; }
     }
   });
 }

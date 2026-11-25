@@ -15,3 +15,12 @@ _bumpver.js
 
 # 上下文手稿固定放仓库外（D:\zcode\blog-context-export.md），防止误提交进公开站
 blog-context-export.md
+
+# 内部项目笔记（含会话记录、批次史、口令母表路径等，仅供本地）
+# 位置在 _notes/，Jekyll 本就不会发布它，但**不入库**是另一回事：
+# git add -A 会把它带进公开仓库的历史里，事后再删也抹不掉（2026-11-25 补）
+_notes/
+
+# 提交信息草稿：每次都是临时文件，跑完即删；留着容易被 git add -A 带进去
+_commitmsg*.txt
+
