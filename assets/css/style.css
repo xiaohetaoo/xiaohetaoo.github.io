@@ -4558,6 +4558,13 @@ html.intro-pending .reveal {
   /* 404 页的容器用了复合选择器（0,2,0），上面那条压不过它，这里同级归零，
      否则打印 404 会顶着 132px 的空白页眉（2026-11-24） */
   .container.nf-wrap { max-width: none; padding: 0; }
+  /* 纸张顶距归零：屏幕上的 132px（窄屏 118/108px）顶距是给固定导航让位的，
+     纸面上没有导航，留着就是页首一大块空白（2026-11-26 补） */
+  .post-page, .about-page { padding: 0 !important; }
+  /* 文章页去两栏：.post-sidebar 只是 display:none，grid-template-columns 里那根
+     272px 固定轨仍在 → 正文被挤进左侧 1fr、右边留一条空白（A4 上约 7cm）。
+     退回块流后 article 吃满可印宽度（2026-11-26 补） */
+  .post-page .container:has(.post-sidebar) { display: block; }
   /* 渐显动画没被滚动触发（打印不走 IntersectionObserver）时不能让内容消失 */
   .js .reveal { opacity: 1 !important; transform: none !important; filter: none !important; }
   h1, h2, h3, .project-card .p-title { color: var(--text-strong); page-break-after: avoid; }
@@ -4581,6 +4588,15 @@ html.intro-pending .reveal {
   .prose pre, .prose code { background: var(--bg-code) !important; }
   .prose blockquote, .prose table, .prose th, .prose td { border-color: var(--border) !important; }
   .prose img, .prose pre { page-break-inside: avoid; }
+  /* 宽表在纸上不能横滑：分页媒体里滚动容器会把超出部分直接裁掉——右手边的列整片丢失。
+     放开 overflow 并把表格压回可印宽度（宁可挤一点，也别丢列）。
+     ⚠ .prose .table-scroll 的基线条在本 print 块**之后**（正文排版段末尾，0,2,0），
+     不加 !important 会被 overflow-x:auto 与 :has(...) 的 520/600px 分档下限压回。 */
+  .prose .table-scroll { overflow: visible !important; }
+  .prose .table-scroll > table {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
   /* 列表标记降级（2026-10-18 补）：屏幕上的项目符号是「.prose ul 去 list-style +
      li::before 画一个 background: var(--accent) 的圆点」，而打印默认不输出背景图形
      → 纸上列表条目只剩换行、没有符号（八·25「背景承载信息必须降级」的漏网）。

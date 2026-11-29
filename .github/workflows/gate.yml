@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   check-site:
-    name: check-site.js（32 道门禁）
+    name: check-site.js（36 道门禁）
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

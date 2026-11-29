@@ -56,13 +56,13 @@
 }
   </script>
   <meta name="description" content="小核桃的个人博客的更新历史：功能上新与修复记录，新的在上。" />
-  <meta name="date" content="2026-11-24" />
+  <meta name="date" content="2026-11-26" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png" />
   <link rel="shortcut icon" href="assets/img/favicon.ico" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
   <link rel="alternate" type="application/atom+xml" title="小核桃的个人博客" href="/feed.xml" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261124a" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261126a" />
   <!-- 百度统计（预渲染守卫：投机规则会预渲染本页，副本里不上报、真被点开（prerenderingchange）再跑，否则刷脏 PV） -->
   <script>
 var _hmt = _hmt || [];
@@ -130,32 +130,30 @@ var _hmt = _hmt || [];
            同一天的多次更新合并写进同一条日期里，不要另开重复日期 -->
       <ol class="upd-timeline">
         <li class="upd-item reveal">
-          <h2 class="upd-date">2026-11-24 <span class="upd-badge">最新</span></h2>
+          <h2 class="upd-date">2026-11-26 <span class="upd-badge">最新</span></h2>
           <ul class="upd-list">
-            <li>目录很长的文章（如《存在错误》《眼见不再为实》），侧栏「文章导航」列表在矮屏上不再被上方目录挤到完全看不见，现在至少保留三行、可自行滚动</li>
-            <li>口令、项目选择、节日祝福弹窗比屏幕高时，往下滚动不会再露出没被压暗的页面背景</li>
-            <li>《坤坤曲》各段歌词之间现在真的空出一行，段落不再黏在一起</li>
-            <li>三张恩师画页：手机横屏（高度不足 480 像素）时末行不再被裁掉；直接打印或另存 PDF 现在是白底深字，不再是深底白字印出一张白纸</li>
-            <li>首页开场动画播放期间按 Ctrl+K，不会再留下一个看不见却占着键盘的搜索框</li>
-            <li>点目录跳转、从游戏页跳转后，地址栏里的 ?theme= 等参数不再被抹掉，换主题的链接可以放心分享</li>
-            <li>生日页彩带喷完后会彻底清理，不再在页面里长期留几十个空节点和事件监听</li>
-            <li>全站「返回」小箭头尺寸统一收进样式表，24 个页面里各写一遍的行内尺寸删除，显示效果不变</li>
-            <li>更新历史页打印时每条更新恢复成圆点列表；404 页打印时不再顶着一大块空白；404 页排版从行内样式收进样式表</li>
-            <li>细节打磨：导航方向脚本、模板的维护说明补齐到全部页面，一批内部注释订正，页面显示无变化</li>
+            <li>文章页打印或「另存为 PDF」：正文不再被挤在左半边，页首也不再空出给导航让位的那一大块，纸面是整幅正文</li>
+            <li>带表格的文章打印时，右侧的列不会再被整片裁掉，整张表完整落在纸宽内</li>
+            <li>细节打磨：口令弹窗开窗那一瞬就被关掉时，焦点不再落到页面空白处；内部时序修正，显示无变化</li>
+          </ul>
+        </li>
+        <li class="upd-item reveal">
+          <h2 class="upd-date">2026-11-24</h2>
+          <ul class="upd-list">
+            <li>目录很长的文章，矮屏上侧栏「文章导航」不再被上方目录挤到看不见，至少保留三行可滚动；《坤坤曲》歌词段落之间也真正空出了一行</li>
+            <li>口令、项目、节日弹窗比屏幕高时可以滚动，往下滚不再露出没压暗的页面背景；弹窗打开时顶部导航不再横向错位</li>
+            <li>三张恩师画页：手机横屏时末行不再被裁掉，打印或另存 PDF 改为白底深字；更新历史页和 404 页打印时也不再丢圆点、留大片空白</li>
+            <li>首页开场动画期间按 Ctrl+K 不再留下半开的搜索框；点目录、从游戏页跳转后地址栏不再丢 ?theme= 参数；生日页彩带喷完即清理掉节点与监听；返回箭头尺寸、404 排版收进样式表（显示不变）</li>
           </ul>
         </li>
         <li class="upd-item reveal">
           <h2 class="upd-date">2026-11-23</h2>
           <ul class="upd-list">
-            <li>手机全屏搜索的结果卡片恢复为竖排：上一版给桌面搜索结果面板改宽度时，把手机上的结果也带成了三栏，标题和摘要被挤成一小条</li>
-            <li>口令、项目选择、节日祝福弹窗在矮屏或手机键盘弹起时如果比屏幕高，现在可以上下滚动看到每一处，标题和关闭按钮不会再被裁到屏幕外</li>
-            <li>搜索框还开着时按 Esc，只关最上面的弹窗，搜索不再跟着一起消失</li>
-            <li>从文章页返回后，再搜同一个词按回车可以正常打开结果</li>
-            <li>手机搜索里点到「没有找到相关内容」这行字，不再把面板连同刚打的词一起关掉</li>
-            <li>弹窗打开时顶部导航栏不再横向错开一小段</li>
-            <li>404 页的「返回首页」改成醒目的主按钮，更容易找到</li>
-            <li>宽表格「可左右滑动」的提示，在字体或图片较晚加载出来时也能补上</li>
-            <li>细节打磨：口令输入框在中文输入法选词时按 Esc 只取消候选词、不关弹窗；一批内部注释与说明订正、一条重复的样式声明合并，页面显示无变化</li>
+            <li>手机全屏搜索的结果卡片恢复竖排，标题和摘要不再被挤成一条</li>
+            <li>口令、项目、节日弹窗比屏幕高时（含手机键盘弹起）可以上下滚动看到每一处，标题与关闭按钮不再被裁到屏外</li>
+            <li>搜索框开着时按 Esc 只关最上面的弹窗；从文章页返回后同词回车能正常出结果；手机搜索点到「没有找到相关内容」不再把面板连词一起关掉</li>
+            <li>弹窗打开时顶部导航不再横向错开；宽表格的「可左右滑动」提示在字体或图片晚加载时也会补上</li>
+            <li>404 页「返回首页」改成醒目的主按钮；口令输入框在中文输入法选词时按 Esc 只取消候选词；一批内部注释订正，页面显示不变</li>
           </ul>
         </li>
         <li class="upd-item reveal">
@@ -445,7 +443,7 @@ var _hmt = _hmt || [];
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261124a"></script>
+  <script src="assets/js/main.js?v=20261126a"></script>
 
   <div class="key-modal" id="key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" hidden>
     <div class="key-modal-backdrop" data-key-close></div>

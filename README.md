@@ -28,7 +28,7 @@ feed.xml / sitemap.xml / robots.txt   订阅与搜索引擎
 assets/css/style.css  全站样式，配色变量集中在文件开头的 :root（三主题各一块）
 assets/js/main.js     主题切换、跨页过渡、轨道动画、星尘背景、列表渲染、导航搜索、侧栏目录、评论…
 assets/js/festival.js 节日祝福弹窗（只在首页加载）
-_tools/check-site.js  发布前门禁：node _tools/check-site.js，32 道全绿再提交
+_tools/check-site.js  发布前门禁：node _tools/check-site.js，36 道全绿再提交
 ```
 
 改了 css / js / json 之后要把版本号三件套一起升（各页 `?v=`、main.js 的 `DATA_VER`、

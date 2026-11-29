@@ -3,9 +3,9 @@
  * 用法：node D:\zcode\web\_tools\check-site.js（或 cd web 后 node _tools/check-site.js）
  * 位置：脚本自 2026-10-17 起住在 web/_tools/ 并入库——放 `_` 开头目录是刻意的：
  *       GitHub Pages 跑 Jekyll，会跳过 `_` 开头的文件/目录，所以它随仓库走、但不会被发布到站上。
- * 全绿才 commit。覆盖 32 道门禁（2026-10-17 审查批从 19 扩到 24，并加固 13 处旧漏洞；
+ * 全绿才 commit。覆盖 36 道门禁（2026-10-17 审查批从 19 扩到 24，并加固 13 处旧漏洞；
  * 加固口径经 _mutate-gates.js 变异测试验证：17 拦下 / 0 逃逸 / 5 应通过；
- * 2026-10-18 / 10-21 / 11-22 三批补到 32，见各条日期）：
+ * 2026-10-18 / 10-21 / 11-22 三批补到 32，2026-11-26 补到 36，见各条日期）：
  *   0. 必需文件存在性（缺文件转成具名 FAIL，不再抛 Node 栈）
  *   1. 版本三件套（DATA_VER == 全部 HTML 的 ?v=；?v= 正则统一、外链排除、
  *      空值拦下、每页至少一个站内 ?v=——自包含页与 _template 豁免）
@@ -48,6 +48,14 @@
  *      （2026-10-21 补：updates.html 曾出现连续两个 upd-item 开标签并已上线，第 21 道
  *      只查 h1/id/head 文本，完全不看列表配对 → 补这道。阳性对照见
  *      tools/_mutate-list-gate.js：5 拦 0 逃 0 误报）
+ *   24. ARIA idref 完整：aria-labelledby/controls/describedby/activedescendant/owns
+ *      在源码里写死的 id 必须同一页存在（2026-11-26；运行时才写入的由 JS 自己保证）
+ *   25. head 键不重复：meta(name/property + content) 与 link(rel + href) 无同值重复
+ *      （2026-11-26；icon 多尺寸档因 href 不同不误报）
+ *   26. 站内 #fragment 锚点存在（2026-11-26；第 14 道只管文件级死链，
+ *      page.html#sec 的 #sec 在目标页不存在照样放行；#name= / #p= 运行时参数跳过）
+ *   27. 文章页可见日期 / 标签 == posts.json（2026-11-26；同一份元信息第三处拷贝，
+ *      第 19b 道只盯 JSON-LD，卡片与文章页各说各话时没有任何门禁发现）
  */
 const fs = require('fs');
 const path = require('path');
@@ -1226,5 +1234,115 @@ const listBad = [];
 check('列表结构：<li> 开闭配对 + 无连续重复开标签 + 无相邻同文 li + 无空列表容器（' + allPages.length + ' 页）',
   listBad.length === 0, listBad.slice(0, 4).join(' | '));
 
+/* ---------- 24. ARIA idref 完整性（2026-11-26 补） ----------
+   aria-labelledby / controls / describedby / activedescendant / owns 里写的 id
+   必须在同一页真实存在，否则屏读器拿不到名字或控件关系直接断掉。
+   运行时才写入的值（搜索框把 aria-activedescendant 指到刚渲染的选项）不在静态
+   HTML 里，不受本道影响；只查源码里写死的那批。 */
+const ariaBad = [];
+{
+  const ATTR_RE = /aria-(labelledby|controls|describedby|activedescendant|owns)="([^"]+)"/g;
+  for (const f of allPages) {
+    const html = read(f);
+    if (!html) continue;
+    const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+    let m;
+    ATTR_RE.lastIndex = 0;
+    while ((m = ATTR_RE.exec(html))) {
+      for (const ref of m[2].split(/\s+/)) {
+        if (ref && !ids.has(ref)) ariaBad.push(f + ' aria-' + m[1] + '=' + ref);
+      }
+    }
+  }
+}
+check('ARIA idref 完整：aria-labelledby/controls/describedby/activedescendant/owns 指向本页存在的 id（' +
+  allPages.length + ' 页）', ariaBad.length === 0, ariaBad.slice(0, 4).join(' | '));
+
+/* ---------- 25. head 键重复（2026-11-26 补） ----------
+   同一页出现两个完全相同的 <meta name/property content>，或两个 href 完全一样的
+   <link rel>，都是复制粘贴改漏的典型形态：浏览器按先到者算，后写的那条静默失效。
+   合法多值实例（rel=alternate 多语言、preconnect/dns-prefetch 多域名、同 rel 不同
+   href 的 icon 尺寸档）按 rel+href 去重，不会被误判。 */
+const headDup = [];
+{
+  for (const f of allPages) {
+    const html = read(f);
+    if (!html) continue;
+    const metas = new Map();
+    for (const m of html.matchAll(/<meta\s+(?:name|property)="([^"]+)"[^>]*content="([^"]*)"/g)) {
+      const key = m[1] + ' ⟶ ' + m[2];
+      metas.set(key, (metas.get(key) || 0) + 1);
+    }
+    for (const [k, n] of metas) if (n > 1) headDup.push(f + ' meta 重复 ' + k.slice(0, 60));
+    const links = new Map();
+    for (const m of html.matchAll(/<link\s+rel="([^"]+)"[^>]*href="([^"]+)"/g)) {
+      const key = m[1] + ' → ' + m[2].replace(/\?v=[^"&]*/g, '');
+      links.set(key, (links.get(key) || 0) + 1);
+    }
+    for (const [k, n] of links) if (n > 1) headDup.push(f + ' link 重复 ' + k.slice(0, 60));
+  }
+}
+check('head 键不重复：meta(name/property+content) 与 link(rel+href) 无同值重复（' + allPages.length + ' 页）',
+  headDup.length === 0, headDup.slice(0, 4).join(' | '));
+
+/* ---------- 26. 站内 #fragment 锚点存在（2026-11-26 补） ----------
+   第 14 道只验文件级死链，`page.html#sec-3` 里的 #sec-3 在目标页不存在照样放行，
+   点进去只会停在页首。这里按「解析后的目标文件 + 目标页 id 集合」逐条核对；
+   birthday.html#name= / projects.html#p= 这类运行时参数（JS 读 hash 分支）跳过。 */
+const fragBad = [];
+{
+  const idCache = new Map();
+  const idsOfFile = (file) => {
+    if (idCache.has(file)) return idCache.get(file);
+    const html = read(file) || '';
+    const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+    idCache.set(file, ids);
+    return ids;
+  };
+  for (const f of allPages) {
+    const html = read(f);
+    if (!html) continue;
+    for (const m of html.matchAll(/href="([^"?#]*)?#([^"]+)"/g)) {
+      const target = m[1] || '';
+      const frag = m[2];
+      if (!frag || /^(name=|p=)/.test(frag)) continue;
+      if (/^(https?:|\/\/|mailto:|tel:|javascript:)/.test(target)) continue;
+      let file;
+      if (!target) file = f;
+      else if (target.endsWith('.html')) {
+        file = target.startsWith('/') ? target.slice(1) : path.posix.join(path.posix.dirname(f.replace(/\\/g, '/')), target);
+      } else continue;
+      file = file.replace(/\\/g, '/');
+      if (!fs.existsSync(path.join(WEB, file))) continue;   // 文件级死链归第 14 道
+      if (!idsOfFile(file).has(frag)) fragBad.push(f + ' → ' + file + ' #' + frag);
+    }
+  }
+}
+check('站内 #fragment 锚点存在：带 # 的内链在目标页都能找到对应 id', fragBad.length === 0,
+  fragBad.slice(0, 4).join(' | '));
+
+/* ---------- 27. 文章页可见的日期 / 标签 == posts.json（2026-11-26 补） ----------
+   同一份元信息在站里存了三处：posts.json（列表卡片与搜索的数据源）、文章页
+   .meta 里的可见日期与标签、以及 JSON-LD（第 19b 道已管）。前两处没有门禁盯着，
+   改文章时改一处漏一处，卡片和文章页就会各说各话（日期差一天、标签少一个）。
+   只比「集合」不比顺序：页面标签的书写顺序与筛选逻辑无关。 */
+const metaBad = [];
+{
+  for (const p of posts) {
+    const html = read(path.posix.join('posts', p.slug + '.html'));
+    if (!html) continue;
+    const meta = (html.match(/<div class="meta">([\s\S]*?)<\/div>/) || [])[1] || '';
+    const d = (meta.match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+    const tags = [...meta.matchAll(/<span class="tag[^"]*">([^<]+)<\/span>/g)].map((m) => m[1].trim());
+    if (d !== p.date) metaBad.push(p.slug + ' 日期 页面' + (d || '无') + ' / json ' + p.date);
+    const a = tags.slice().sort().join('|');
+    const b = (p.tags || []).slice().sort().join('|');
+    if (a !== b) metaBad.push(p.slug + ' 标签 页面[' + tags.join(',') + '] / json[' + (p.tags || []).join(',') + ']');
+  }
+}
+check('文章页可见日期/标签 == posts.json（' + posts.length + ' 篇）', metaBad.length === 0,
+  metaBad.slice(0, 4).join(' | '));
+
 console.log('\n== 结果：' + pass + ' 通过，' + fail + ' 失败 ==');
 process.exit(fail ? 1 : 0);
+

@@ -18,10 +18,11 @@
 
 | 脚本 | 作用 | 用法 |
 | --- | --- | --- |
-| `../check-site.js` | 站点门禁 32 道（版本三件套、数链、SEO、sitemap/feed、结构、死链等） | `node _tools/check-site.js` |
+| `../check-site.js` | 站点门禁 36 道（版本三件套、数链、SEO、sitemap/feed、结构、死链、ARIA idref、head 重复键、fragment 锚点等） | `node _tools/check-site.js` |
 | `mutate.js` | 门禁变异测试批一（10 例：版本、feed 顺序、Article 日期、lastmod、loc、id、li 配对、死链、日期真实性） | `node _tools/qa/mutate.js` |
 | `mutate2.js` | 批二（11 例：lastmod、文章/项目数链、post-nav、relatedPost、SEO 矩阵、?v=、ItemList、404 绝对路径、占位符、项目数链）——复用批一建好的副本 | 先跑 `mutate.js`，再 `node _tools/qa/mutate2.js` |
 | `mutate3.js` | 批三（12 例：JSON-LD、feed 根结构、lastmod 格式、模板陷阱、feed category/title、双 h1、sitemap 缺条目、noscript 序、未登记页、文章页缺失）——同上复用副本 | `node _tools/qa/mutate3.js` |
+| `mutate4.js` | 批四（4 例：24 ARIA idref 断链、25 head 键重复、26 fragment 断锚、27 可见日期漂移）——同上复用副本；没有副本时会自建 | `node _tools/qa/mutate4.js` |
 | `scan22.js` | 打印块审计：`@media print` 里的声明是否被样式表更后面的同选择器规则按源序覆盖、块内是否重复声明 | `node _tools/qa/scan22.js` |
 
 约定：
@@ -29,3 +30,4 @@
 - 变异脚本里**不能出现**占位符字面量（两个 at 号连写的模板占位、FIX 加 ME 的调试标记、双下划线包住的 SLUG 等），门禁第 10 道会全仓扫描，脚本会自己踩雷 → 一律运行时拼字符串。
 - 变异例不要写死当前版本号（`?v=20261123a` 这种），升号后会静默「变异未生效」→ 用 `?v=[0-9a-z]+` 这类版本无关写法。
 - 跑完 `mutate.js` 后记得删 `%TEMP%\xht-gate-mut`（`mutate.js` 每次开跑会先重建，结束不自动删）。
+
