@@ -44,7 +44,7 @@
 
   /* ---------- 0. 深浅主题切换 ---------- */
   // json 数据的缓存版本号，跟页面资源的 ?v= 一起升，避免部署后浏览器还拿旧 json
-  var DATA_VER = "20261126a";
+  var DATA_VER = "20261208a";
 
   var themeBtn = document.getElementById("theme-toggle");
   var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
@@ -1960,7 +1960,7 @@
     // 标题降为 span.p-title（样式与 h3 同档，CSS 选择器并在一起），icon/desc/foot 也
     // 降为 span（CSS display 保持原块级/弹性布局）。inner 是 button/a/div 三种卡共用
     // 的一段，span 化对 a/div 同样合法（flow 允许 phrasing），统一改、不分叉。
-    var isTrigger = !!p.relatedPost;
+    var isTrigger = !!(p.relatedPost || (p.modalLinks && p.modalLinks.length));
     var titleTag = isTrigger ? "span" : lvl;
     var inner =
       '<span class="p-icon" aria-hidden="true">' + icon + "</span>" +
@@ -2285,9 +2285,49 @@
     }
 
     // relatedPost 兼容两种写法：字符串（只给 slug，标题回落项目名）或对象 {slug, title}
+    // 也接受完全没有 relatedPost 的项目（modalLinks 模式）：此时 rp 为 null，
+    // 早期版本在这里裸取 rp.slug 会抛 TypeError，整段 openWith 中断（2026-12-08 修）
     function readRelated(rp, fallbackTitle) {
+      if (!rp) return { slug: null, title: fallbackTitle };
       var slug = typeof rp === "string" ? rp : rp.slug;
       return { slug: slug, title: (rp && rp.title) || fallbackTitle };
+    }
+
+    /* 自定义链接行（2026-12-08 新增，首个用例：核核工具箱的 GitHub + 微软商店）。
+       projects.json 里 modalLinks: [{title, sub, href}] —— 卡片渲染成 button，
+       点开按数组逐条渲染成和「获取资源」同款的整行动作。
+       为什么不再复用「获取资源 + 阅读相关文章」两行：那条路径要求 relatedPost
+       （门禁 16 会校验 slug 必须存在），而这里是一个项目挂多个外部链接、
+       没有相关文章，字段语义对不上。
+       每次都从模板克隆并重建，避免上一个项目留下的行累积。 */
+    var LINK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+    function renderModalLinks(p) {
+      var box = modal.querySelector(".proj-modal-actions");
+      // 清掉上一轮追加的自定义行（认 data-custom 标记，不碰模板里那两行）
+      box.querySelectorAll('[data-custom="1"]').forEach(function (el) { el.remove(); });
+      var list = p.modalLinks;
+      if (!Array.isArray(list) || !list.length) return [];
+      var made = [];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i] || {};
+        var href = safeHref(it.href);
+        if (!href) continue;  // 协议白名单（同卡片口径），坏链接不渲染空行
+        var a = document.createElement("a");
+        a.className = "proj-modal-action";
+        a.setAttribute("data-custom", "1");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.innerHTML =
+          '<span class="proj-modal-action-icon" aria-hidden="true">' + LINK_SVG + "</span>" +
+          '<span class="proj-modal-action-body"><span class="proj-modal-action-title"></span>' +
+          '<span class="proj-modal-action-sub mono"></span></span>';
+        a.querySelector(".proj-modal-action-title").textContent = it.title || "打开链接";
+        a.querySelector(".proj-modal-action-sub").textContent = it.sub || "";
+        box.appendChild(a);
+        made.push(a);
+      }
+      return made;
     }
 
     function openWith(p, card) {
@@ -2312,6 +2352,15 @@
       actPost.hidden = !hasSlug;
       actPost.href = hasSlug ? postHref(siteRoot(true), rp.slug) : "#";
       actPost.querySelector(".proj-modal-action-sub").textContent = rp.title;
+
+      /* modalLinks 模式（2026-12-08）：自定义链接取代模板那两行——否则会同屏出现
+         「获取资源 / 阅读相关文章」与「GitHub 仓库 / 微软商店」四行，语义重复。
+         没有 modalLinks 的项目保持原行为不变。 */
+      var customRows = renderModalLinks(p);
+      if (customRows.length) {
+        actLink.hidden = true;
+        actPost.hidden = true;
+      }
 
       // Safari 点 button 不移焦点（activeElement 停在 body），回落到被点的卡片，
       // 保证 close() 有处还焦点

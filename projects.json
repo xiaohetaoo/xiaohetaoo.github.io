@@ -166,6 +166,18 @@
     ],
     "icon": "cube",
     "linkText": "GitHub ↗",
-    "href": "https://github.com/xiaohetaoo/hehe-toolbox"
+    "href": "https://github.com/xiaohetaoo/hehe-toolbox",
+    "modalLinks": [
+      {
+        "title": "GitHub 仓库",
+        "sub": "github.com",
+        "href": "https://github.com/xiaohetaoo/hehe-toolbox"
+      },
+      {
+        "title": "微软商店",
+        "sub": "apps.microsoft.com",
+        "href": "https://apps.microsoft.com/detail/9P3RBH6T8MXL?hl=zh-hans&gl=CN&ocid=pdpshare"
+      }
+    ]
   }
 ]
