@@ -198,7 +198,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
     <div class="monitors" id="monitors" hidden>
       <label class="mon"><b>宽</b><span id="m-w">3</span><input type="range" id="s-w" min="1" max="12" step="1" value="3" aria-label="线条粗细"></label>
       <label class="mon"><b>值</b><span id="m-v">0</span><input type="range" id="s-v" min="0" max="360" step="1" value="0" aria-label="函数值"></label>
-      <label class="mon"><b>速</b><span id="m-s">15</span><input type="range" id="s-s" min="0" max="60" step="1" value="15" aria-label="跳动速度"></label>
+      <label class="mon"><b>速</b><span id="m-s">6</span><input type="range" id="s-s" min="0" max="30" step="1" value="6" aria-label="跳动速度"></label>
     </div>
     <div class="bubble" id="bubble" hidden></div>
     <form class="ask" id="ask" hidden>
@@ -238,13 +238,13 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   window.addEventListener('resize', fit);
 
   /* ---------- 状态 ---------- */
-  const S = { n: 0, pen: 3, speed: 15, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
+  const S = { n: 0, pen: 3, speed: 6, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
   let runId = 0, tickHandle = 0, lastT = 0, seq = [];
 
   /* ---------- 心形：只画那条带 sin 的函数曲线，每帧清屏重画（同原版） ----------
      不填充、不叠旧笔迹：每帧都是一张干净图，曲线随 值 变形，看起来就是心在跳。 */
   const N = 400, X0 = -1.74, DX = 0.0087;
-  const CX = 240, CY = 120, KX = 128, KY = 70;   // 16:9 舞台中心与缩放
+  const CX = 240, CY = 145, KX = 130, KY = 52;   // 16:9：心形 y 范围不对称（上沿最高 2.37、下沿最低 -1.61），按这个取中心和缩放
   const PTS = new Float32Array(N * 2);   // 当前曲线
   const PI = 3.1415926535897932384626;
   const EO3 = Math.E / 3;                 // 原版 e^1/3
@@ -367,12 +367,12 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
     runId++;
     if (pendingAsk) { const cancel = pendingAsk; pendingAsk = null; cancel(null); }
     stopLoop();
-    S.running = false; S.n = 0; S.pen = 3; S.speed = 15; S.color = '#ff003f'; S.rainbow = false; S.hue = 0;
+    S.running = false; S.n = 0; S.pen = 3; S.speed = 6; S.color = '#ff003f'; S.rainbow = false; S.hue = 0;
     S.caption = ''; S.monitors = false;
     bubble.hidden = true; monitors.hidden = true; askBox.hidden = true;
     askBox.onsubmit = null;
-    sW.value = '3'; sV.value = '0'; sS.value = '15';
-    mW.textContent = '3'; mS.textContent = '15'; mV.textContent = '0';
+    sW.value = '3'; sV.value = '0'; sS.value = '6';
+    mW.textContent = '3'; mS.textContent = '6'; mV.textContent = '0';
     ctx.clearRect(0, 0, W, H);
     live.textContent = '';
     statusEl.textContent = '等待开始';
