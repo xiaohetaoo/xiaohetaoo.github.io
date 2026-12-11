@@ -241,8 +241,8 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   const S = { n: 0, pen: 3, speed: 60, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
   let runId = 0, tickHandle = 0, lastT = 0, seq = [];
 
-  /* ---------- 心形：只画那条带 sin 的函数曲线，笔迹一帧帧往上叠（同原版） ----------
-     不填充、不擦屏：每一帧的曲线都画在同一张画布上，值 往前走，笔迹把心一点点叠满。 */
+  /* ---------- 心形：只画那条带 sin 的函数曲线，每帧清屏重画（同原版） ----------
+     不填充、不叠旧笔迹：每帧都是一张干净图，曲线随 值 变形，看起来就是心在跳。 */
   const N = 400, X0 = -1.74, DX = 0.0087;
   const CX = 240, CY = 135, KX = 100, KY = 60;   // 16:9 舞台中心与缩放
   const PTS = new Float32Array(N * 2);   // 当前曲线
@@ -277,9 +277,9 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   }
 
   function paint() {
-    // 注意：整屏不清。笔迹逐帧累加，心才会一点点被画出来（与原版一致）；
-    // 只把底部字幕带擦干净，否则打字机每换一个字都会留下旧字。
-    ctx.clearRect(0, 232, W, 38);
+    // 每帧整屏擦干净，只画这一帧的曲线——原版就是每帧先清屏再描一遍，
+    // 不填充、不留残影；值 一大时曲线自己会挤成竖条，那是采样跟不上，原版同样如此。
+    ctx.clearRect(0, 0, W, H);
     if (S.running) {
       if (S.rainbow) {
         S.hue = (S.hue + 1.2) % 360;
@@ -305,7 +305,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   /* ---------- 帧循环：按真实时间推进「值」，速 是每秒走多少（2 → 每秒一拍） ---------- */
   function startLoop() {
     stopLoop();
-    ctx.clearRect(0, 0, W, H);   // 新一轮从空白开始，笔迹重新叠
+    ctx.clearRect(0, 0, W, H);   // 新一轮从空白开始
     buildCurve(S.n);
     paint();
     lastT = performance.now();
