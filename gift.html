@@ -4,9 +4,11 @@
   原型是 TurboWarp 打包的单文件（1.9 MB，其中 1.79 MB 是 Scratch 运行时、416 KB 是内嵌字体）。
   这里用 canvas 复刻同一套逻辑，整页不到 30 KB：
     · 三段口令（1314520 / 收件人 syh / 契约 1），错一步就停，与原版一致；
-    · 心形曲线逐帧重画：x 从 -1.74 每次 +0.0087 共 400 点，
+    · 心形：上沿 / 下沿取 sin=±1 的包络拼成完整闭合的心形面（淡填），当前函数曲线再叠一层描边；
       y = (x²)^(1/6) + (e/3)·√(π-x²)·sin(值·πx)，屏幕 y = 210 - 80y（原版写的 3.3 被换成 π，照抄不改）；
-    · 值 每帧 +2，于是 sin(2kπx) 形成心跳；画笔 #ff003f、粗细 宽=3；
+    · 「值」按真实时间推进，速 是每秒走多少个值（速 2 → 每秒一拍），整颗心跟着纵向缩放；
+      原版是每帧 +2、30 帧，值一大就采样不足、心形被撕成竖条，这里换成包络面修掉；
+    · 画笔 #ff003f、粗细 宽=3；左上角 宽 / 值 / 速 三个滑杆可拖动调节；
     · 字幕打字机顺序与停顿照搬（2 / 1 / 2 / 3 / 4 秒），最后显示 宽 / 值 / 速 三个监视器；
     · 键盘彩蛋：L X H 变蓝、S Y H 变红、5 2 0 进入循环变色（按 L 或 S 退出）。
   与原版的差异只有三处（有意为之）：手机端问句用页面内输入框而不是浏览器 prompt；
@@ -96,15 +98,26 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
 }
 #cv{display:block;width:100%;height:100%;}
 
-/* 变量监视器（原版最后显示的 宽 / 值 / 速） */
-.monitors{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:3px;pointer-events:none;}
+/* 变量监视器（原版最后显示的 宽 / 值 / 速，可拖动滑杆调节） */
+.monitors{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;}
 .monitors[hidden]{display:none;}
-.mon{display:flex;align-items:center;gap:4px;font:500 11px/1 "PingFang SC","Microsoft YaHei",sans-serif;color:var(--sc-orange);}
-.mon b{font-weight:500;}
+.mon{display:flex;align-items:center;gap:5px;font:500 11px/1 "PingFang SC","Microsoft YaHei",sans-serif;color:var(--sc-orange);cursor:pointer;}
+.mon b{font-weight:500;width:12px;}
 .mon span{
-  min-width:28px;padding:2px 6px;background:#fff;border:1px solid var(--sc-orange);
-  border-radius:4px;color:var(--sc-orange);font-variant-numeric:tabular-nums;
+  min-width:34px;padding:2px 6px;background:#fff;border:1px solid var(--sc-orange);
+  border-radius:4px;color:var(--sc-orange);font-variant-numeric:tabular-nums;text-align:center;
 }
+.mon input[type=range]{
+  -webkit-appearance:none;appearance:none;width:86px;height:16px;background:transparent;cursor:pointer;
+}
+.mon input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,140,26,.28);}
+.mon input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;
+  background:var(--sc-orange);border:0;box-shadow:0 1px 3px rgba(0,0,0,.25);
+}
+.mon input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,140,26,.28);}
+.mon input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--sc-orange);}
+.mon input[type=range]:focus-visible{outline:2px solid var(--sc-blue);outline-offset:2px;border-radius:3px;}
 
 /* 对话气泡（原版 say 的「密码错误！」等） */
 .bubble{
@@ -188,9 +201,9 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   <div class="stage" id="stage">
     <canvas id="cv" width="480" height="360" aria-label="白色舞台：红色心形曲线随函数跳动，字幕在底部逐句打出"></canvas>
     <div class="monitors" id="monitors" hidden>
-      <div class="mon"><b>宽</b><span id="m-w">3</span></div>
-      <div class="mon"><b>值</b><span id="m-v">0</span></div>
-      <div class="mon"><b>速</b><span id="m-s">2</span></div>
+      <label class="mon"><b>宽</b><span id="m-w">3</span><input type="range" id="s-w" min="1" max="12" step="1" value="3" aria-label="线条粗细"></label>
+      <label class="mon"><b>值</b><span id="m-v">0</span><input type="range" id="s-v" min="0" max="360" step="1" value="0" aria-label="函数值"></label>
+      <label class="mon"><b>速</b><span id="m-s">2</span><input type="range" id="s-s" min="0" max="12" step="0.5" value="2" aria-label="跳动速度"></label>
     </div>
     <div class="bubble" id="bubble" hidden></div>
     <form class="ask" id="ask" hidden>
@@ -206,6 +219,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   </div>
 
   <p class="tip">
+    左上角的「宽 / 值 / 速」可以拖动滑杆调：宽是线粗，值是相位，速是每秒走多少个值（2 约等于每秒一跳）。<br>
     键盘彩蛋：依次按 <kbd>L</kbd><kbd>X</kbd><kbd>H</kbd> 变蓝，<kbd>S</kbd><kbd>Y</kbd><kbd>H</kbd> 变红，<kbd>5</kbd><kbd>2</kbd><kbd>0</kbd> 循环变色（按 <kbd>L</kbd> 或 <kbd>S</kbd> 退出）
   </p>
   <p class="sr" id="live" aria-live="polite"></p>
@@ -214,13 +228,14 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
 <script>
 (() => {
   'use strict';
-  const W = 480, H = 360, FPS = 30;
+  const W = 480, H = 360;
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d');
   const $ = (id) => document.getElementById(id);
   const stage = $('stage'), askBox = $('ask'), askQ = $('ask-q'), askInput = $('ask-input');
   const bubble = $('bubble'), monitors = $('monitors'), live = $('live'), statusEl = $('status');
   const mW = $('m-w'), mV = $('m-v'), mS = $('m-s');
+  const sW = $('s-w'), sV = $('s-v'), sS = $('s-s');
 
   /* ---------- 画布：480×360 逻辑坐标，按 DPR 放大 ---------- */
   function fit() {
@@ -232,23 +247,38 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   window.addEventListener('resize', fit);
 
   /* ---------- 状态 ---------- */
-  const S = { n: 0, pen: 3, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
-  let runId = 0, timer = null, seq = [];
+  const S = { n: 0, pen: 3, speed: 2, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
+  let runId = 0, tickHandle = 0, lastT = 0, seq = [];
 
-  /* ---------- 心形曲线（照抄原版公式与迭代） ---------- */
-  const PTS = new Float32Array(400 * 2);
+  /* ---------- 心形：完整包络面 + 当前函数曲线 ----------
+     原版只画那条带 sin 的曲线，值一涨就采样不足，心形被撕成竖条、永远缺一块。
+     这里把 sin 取 ±1 的两个极限描成上沿 / 下沿，拼出一个永远闭合的心形面，
+     当前曲线再叠在上面——既有原版的函数感，又不会「一直画不完全」。 */
+  const N = 400, X0 = -1.74, DX = 0.0087;
+  const PTS = new Float32Array(N * 2);   // 当前曲线
+  const TOP = new Float32Array(N * 2);   // 包络上沿（sin=+1）
+  const BOT = new Float32Array(N * 2);   // 包络下沿（sin=-1）
   const PI = 3.1415926535897932384626;
-  function buildHeart(n) {
-    let x = -1.74;
-    for (let i = 0; i < 400; i++) {
-      const c1 = Math.pow(x * x, 1 / 6);          // 原版 10^(log10(x²)/6) = |x|^(1/3)
-      const c2 = Math.E / 3;                      // 原版 e^1/3
-      const c3 = Math.sqrt(PI - x * x);
-      const c4 = Math.sin(n * PI * x);
-      const y = c1 + c2 * c3 * c4;
-      PTS[i * 2] = 240 + x * 100;
-      PTS[i * 2 + 1] = 210 - y * 80;
-      x += 0.0087;
+  const EO3 = Math.E / 3;                 // 原版 e^1/3
+  (function buildEnvelope() {
+    let x = X0;
+    for (let i = 0; i < N; i++) {
+      const c1 = Math.pow(x * x, 1 / 6);  // 原版 10^(log10(x²)/6) = |x|^(1/3)
+      const w = EO3 * Math.sqrt(Math.max(0, PI - x * x));
+      const sx = 240 + x * 100;
+      TOP[i * 2] = sx; TOP[i * 2 + 1] = 210 - (c1 + w) * 80;
+      BOT[i * 2] = sx; BOT[i * 2 + 1] = 210 - (c1 - w) * 80;
+      x += DX;
+    }
+  })();
+  function buildCurve(n) {
+    let x = X0;
+    for (let i = 0; i < N; i++) {
+      const c1 = Math.pow(x * x, 1 / 6);
+      const w = EO3 * Math.sqrt(Math.max(0, PI - x * x));
+      const y = c1 + w * Math.sin(n * PI * x);
+      PTS[i * 2] = 240 + x * 100; PTS[i * 2 + 1] = 210 - y * 80;
+      x += DX;
     }
   }
 
@@ -273,39 +303,55 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
     ctx.clearRect(0, 0, W, H);
     if (S.running) {
       if (S.rainbow) {
-        S.hue = (S.hue + 3.6) % 360;
-        ctx.strokeStyle = 'hsl(' + S.hue.toFixed(1) + ',100%,50%)';
-      } else {
-        ctx.strokeStyle = S.color;
+        S.hue = (S.hue + 1.2) % 360;
+        S.color = 'hsl(' + S.hue.toFixed(1) + ',92%,52%)';
       }
-      ctx.lineWidth = S.pen;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      // 心跳：整颗心纵向缩放。「值」每走 2 是一拍，所以拍频 = 速 / 2 次每秒
+      const pulse = 1 + 0.045 * Math.sin(S.n * PI);
+      ctx.save();
+      // 整体收到 0.96 × 0.90：心尖不压到底部字幕，四周也留出呼吸位
+      ctx.translate(240, 205); ctx.scale(0.96, 0.9 * pulse); ctx.translate(-240, -205);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // 1) 完整心形面：上沿正向走一遍、下沿倒着走回来，闭合后实色填充
       ctx.beginPath();
-      for (let i = 0; i < 400; i++) {
-        const X = PTS[i * 2], Y = PTS[i * 2 + 1];
-        if (!isFinite(X) || !isFinite(Y)) continue;
-        i === 0 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y);
-      }
-      ctx.stroke();
+      ctx.moveTo(TOP[0], TOP[1]);
+      for (let i = 1; i < N; i++) ctx.lineTo(TOP[i * 2], TOP[i * 2 + 1]);
+      for (let i = N - 1; i >= 0; i--) ctx.lineTo(BOT[i * 2], BOT[i * 2 + 1]);
+      ctx.closePath();
+      ctx.fillStyle = S.color; ctx.fill();
+      // 2) 当前函数曲线：半透明白叠在实心面上，宽 控制这道光的粗细
+      ctx.beginPath();
+      ctx.moveTo(PTS[0], PTS[1]);
+      for (let i = 1; i < N; i++) ctx.lineTo(PTS[i * 2], PTS[i * 2 + 1]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = S.pen; ctx.stroke();
+      ctx.restore();
     }
     drawText(S.caption);
-    if (S.monitors) mV.textContent = String(S.n);
+    if (S.monitors) {
+      mV.textContent = String(Math.round(S.n));
+      const v = ((Math.round(S.n) % 360) + 360) % 360;
+      if (+sV.value !== v) sV.value = String(v);
+    }
   }
 
-  /* ---------- 帧循环：原版 30 帧，每帧 值+2 后重画 ---------- */
+  /* ---------- 帧循环：按真实时间推进「值」，速 是每秒走多少（2 → 每秒一拍） ---------- */
   function startLoop() {
     stopLoop();
-    buildHeart(S.n);
+    buildCurve(S.n);
     paint();
-    timer = setInterval(() => {
-      S.n += 2;
-      buildHeart(S.n);
-      paint();
-    }, 1000 / FPS);
+    lastT = performance.now();
+    tickHandle = setInterval(tick, 1000 / 60);
+  }
+  function tick() {
+    const t = performance.now();
+    const dt = Math.min(0.05, Math.max(0, (t - lastT) / 1000));
+    lastT = t;
+    S.n += S.speed * dt;
+    buildCurve(S.n);
+    paint();
   }
   function stopLoop() {
-    if (timer) { clearInterval(timer); timer = null; }
+    if (tickHandle) { clearInterval(tickHandle); tickHandle = 0; }
   }
 
   /* ---------- 小工具 ---------- */
@@ -355,10 +401,12 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
     runId++;
     if (pendingAsk) { const cancel = pendingAsk; pendingAsk = null; cancel(null); }
     stopLoop();
-    S.running = false; S.n = 0; S.pen = 3; S.color = '#ff003f'; S.rainbow = false; S.hue = 0;
+    S.running = false; S.n = 0; S.pen = 3; S.speed = 2; S.color = '#ff003f'; S.rainbow = false; S.hue = 0;
     S.caption = ''; S.monitors = false;
     bubble.hidden = true; monitors.hidden = true; askBox.hidden = true;
     askBox.onsubmit = null;
+    sW.value = '3'; sV.value = '0'; sS.value = '2';
+    mW.textContent = '3'; mS.textContent = '2'; mV.textContent = '0';
     ctx.clearRect(0, 0, W, H);
     live.textContent = '';
     statusEl.textContent = '等待开始';
@@ -424,12 +472,31 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
       if (token !== runId) return;
     }
     S.caption = '';
-    live.textContent = '宽 3，值 ' + S.n + '，速 2';
+    live.textContent = '宽 ' + S.pen + '，值 ' + Math.round(S.n) + '，速 ' + S.speed;
     S.monitors = true;
     monitors.hidden = false;
     mW.textContent = String(S.pen);
-    mS.textContent = '2';
+    mS.textContent = String(S.speed);
+    mV.textContent = String(Math.round(S.n));
   }
+
+  /* ---------- 三个滑杆：宽 / 值 / 速 ---------- */
+  sW.addEventListener('input', () => {
+    S.pen = +sW.value;
+    mW.textContent = sW.value;
+    live.textContent = '线条粗细 ' + sW.value;
+    paint();
+  });
+  sV.addEventListener('input', () => {
+    S.n = +sV.value;
+    mV.textContent = sV.value;
+    if (S.running) { buildCurve(S.n); paint(); }
+  });
+  sS.addEventListener('input', () => {
+    S.speed = +sS.value;
+    mS.textContent = sS.value;
+    live.textContent = '每秒 ' + sS.value + ' 个值，约 ' + (sS.value / 2).toFixed(1) + ' 拍';
+  });
 
   /* ---------- 键盘彩蛋：L X H / S Y H / 5 2 0 ---------- */
   document.addEventListener('keydown', (e) => {

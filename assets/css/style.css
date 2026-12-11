@@ -3024,6 +3024,15 @@ html.theme-anim::view-transition-new(root) {
    「三个链接让位」腾出的宽度不足以容纳 600px 搜索框，CTA 占着 ~90px 会把输入框压到
    127px（641px 时）。展开搜索本身就是强意图场景，临时让 CTA 让位可接受；
    宽屏（>1063px）输入框本就是满 600px，让出 CTA 只是让 logo 与搜索框之间更松。 */
+/* 2026-12-11：宽屏再放宽一次，把 CTA 留下来（用户反馈「打开搜索框 GitHub 就没了」）。
+   实测展开态右侧一组 = 输入框 600 + 钥匙 44 + 主题 44 + CTA ~109 + 间距 ~22 ≈ 819px，
+   加 logo ~175px 共约 995px；视口 ≥1080 时容器内宽 1032px 还有约 37px 余量。
+   1080px 以下（641–1079）空间不够，继续让位：硬留会把输入框压到 200px 以下。 */
+@media (min-width: 1080px) {
+  .nav-links.nav-search-open > a.nav-cta {
+    display: inline-flex;
+  }
+}
 
 .theme-toggle,
 .key-toggle {
