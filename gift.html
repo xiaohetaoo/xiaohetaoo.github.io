@@ -4,10 +4,10 @@
   原型是 TurboWarp 打包的单文件（1.9 MB，其中 1.79 MB 是 Scratch 运行时、416 KB 是内嵌字体）。
   这里用 canvas 复刻同一套逻辑，整页不到 30 KB：
     · 三段口令（1314520 / 收件人 syh / 契约 1），错一步就停，与原版一致；
-    · 心形：上沿 / 下沿取 sin=±1 的包络拼成完整闭合的心形面（淡填），当前函数曲线再叠一层描边；
+    · 心形只画笔迹、不填充：x 从 -1.74 每次 +0.0087 共 400 点，
       y = (x²)^(1/6) + (e/3)·√(π-x²)·sin(值·πx)，屏幕 y = 210 - 80y（原版写的 3.3 被换成 π，照抄不改）；
-    · 「值」按真实时间推进，速 是每秒走多少个值（速 2 → 每秒一拍），整颗心跟着纵向缩放；
-      原版是每帧 +2、30 帧，值一大就采样不足、心形被撕成竖条，这里换成包络面修掉；
+      每一帧的曲线都往同一张画布上叠，值 扫过一圈，整颗心就被笔迹画满；
+    · 「值」按真实时间推进，速 是每秒走多少个值（速 2 → 每秒一拍，拍频 = 速/2）；
     · 画笔 #ff003f、粗细 宽=3；左上角 宽 / 值 / 速 三个滑杆可拖动调节；
     · 字幕打字机顺序与停顿照搬（2 / 1 / 2 / 3 / 4 秒），最后显示 宽 / 值 / 速 三个监视器；
     · 键盘彩蛋：L X H 变蓝、S Y H 变红、5 2 0 进入循环变色（按 L 或 S 退出）。
@@ -250,31 +250,16 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   const S = { n: 0, pen: 3, speed: 2, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
   let runId = 0, tickHandle = 0, lastT = 0, seq = [];
 
-  /* ---------- 心形：完整包络面 + 当前函数曲线 ----------
-     原版只画那条带 sin 的曲线，值一涨就采样不足，心形被撕成竖条、永远缺一块。
-     这里把 sin 取 ±1 的两个极限描成上沿 / 下沿，拼出一个永远闭合的心形面，
-     当前曲线再叠在上面——既有原版的函数感，又不会「一直画不完全」。 */
+  /* ---------- 心形：只画那条带 sin 的函数曲线，笔迹一帧帧往上叠 ----------
+     不填充、不清屏：原版就是这么一笔笔画出整颗心的，值 涨到哪里，笔迹就扫到哪里。 */
   const N = 400, X0 = -1.74, DX = 0.0087;
   const PTS = new Float32Array(N * 2);   // 当前曲线
-  const TOP = new Float32Array(N * 2);   // 包络上沿（sin=+1）
-  const BOT = new Float32Array(N * 2);   // 包络下沿（sin=-1）
   const PI = 3.1415926535897932384626;
   const EO3 = Math.E / 3;                 // 原版 e^1/3
-  (function buildEnvelope() {
-    let x = X0;
-    for (let i = 0; i < N; i++) {
-      const c1 = Math.pow(x * x, 1 / 6);  // 原版 10^(log10(x²)/6) = |x|^(1/3)
-      const w = EO3 * Math.sqrt(Math.max(0, PI - x * x));
-      const sx = 240 + x * 100;
-      TOP[i * 2] = sx; TOP[i * 2 + 1] = 210 - (c1 + w) * 80;
-      BOT[i * 2] = sx; BOT[i * 2 + 1] = 210 - (c1 - w) * 80;
-      x += DX;
-    }
-  })();
   function buildCurve(n) {
     let x = X0;
     for (let i = 0; i < N; i++) {
-      const c1 = Math.pow(x * x, 1 / 6);
+      const c1 = Math.pow(x * x, 1 / 6);  // 原版 10^(log10(x²)/6) = |x|^(1/3)
       const w = EO3 * Math.sqrt(Math.max(0, PI - x * x));
       const y = c1 + w * Math.sin(n * PI * x);
       PTS[i * 2] = 240 + x * 100; PTS[i * 2 + 1] = 210 - y * 80;
@@ -300,32 +285,23 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   }
 
   function paint() {
-    ctx.clearRect(0, 0, W, H);
     if (S.running) {
       if (S.rainbow) {
         S.hue = (S.hue + 1.2) % 360;
         S.color = 'hsl(' + S.hue.toFixed(1) + ',92%,52%)';
       }
-      // 心跳：整颗心纵向缩放。「值」每走 2 是一拍，所以拍频 = 速 / 2 次每秒
-      const pulse = 1 + 0.045 * Math.sin(S.n * PI);
+      // 只画笔迹、不做任何填充：整颗心是靠一帧帧曲线叠出来的（与原版一致）
       ctx.save();
-      // 整体收到 0.96 × 0.90：心尖不压到底部字幕，四周也留出呼吸位
-      ctx.translate(240, 205); ctx.scale(0.96, 0.9 * pulse); ctx.translate(-240, -205);
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      // 1) 完整心形面：上沿正向走一遍、下沿倒着走回来，闭合后实色填充
-      ctx.beginPath();
-      ctx.moveTo(TOP[0], TOP[1]);
-      for (let i = 1; i < N; i++) ctx.lineTo(TOP[i * 2], TOP[i * 2 + 1]);
-      for (let i = N - 1; i >= 0; i--) ctx.lineTo(BOT[i * 2], BOT[i * 2 + 1]);
-      ctx.closePath();
-      ctx.fillStyle = S.color; ctx.fill();
-      // 2) 当前函数曲线：半透明白叠在实心面上，宽 控制这道光的粗细
+      ctx.translate(240, 205); ctx.scale(0.96, 0.9); ctx.translate(-240, -205);
       ctx.beginPath();
       ctx.moveTo(PTS[0], PTS[1]);
       for (let i = 1; i < N; i++) ctx.lineTo(PTS[i * 2], PTS[i * 2 + 1]);
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = S.pen; ctx.stroke();
+      ctx.strokeStyle = S.color; ctx.lineWidth = S.pen; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.stroke();
       ctx.restore();
     }
+    // 字幕带每帧清一次（笔迹只管往上叠，字不能跟着糊）
+    ctx.clearRect(0, 326, W, 34);
     drawText(S.caption);
     if (S.monitors) {
       mV.textContent = String(Math.round(S.n));
@@ -337,6 +313,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   /* ---------- 帧循环：按真实时间推进「值」，速 是每秒走多少（2 → 每秒一拍） ---------- */
   function startLoop() {
     stopLoop();
+    ctx.clearRect(0, 0, W, H);   // 新的一轮从空白开始，笔迹重新叠
     buildCurve(S.n);
     paint();
     lastT = performance.now();
