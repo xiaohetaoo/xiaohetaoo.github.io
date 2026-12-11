@@ -4,9 +4,9 @@
   原型是 TurboWarp 打包的单文件（1.9 MB，其中 1.79 MB 是 Scratch 运行时、416 KB 是内嵌字体）。
   这里用 canvas 复刻同一套逻辑，整页不到 30 KB：
     · 三段口令（1314520 / 收件人 syh / 契约 1），错一步就停，与原版一致；
-    · 心形只画笔迹、不填充：x 从 -1.74 每次 +0.0087 共 400 点，
+    · 心形只画笔迹、不填充，且每帧清屏重画：x 从 -1.74 每次 +0.0087 共 400 点，
       y = (x²)^(1/6) + (e/3)·√(π-x²)·sin(值·πx)，屏幕 y = 210 - 80y（原版写的 3.3 被换成 π，照抄不改）；
-      每一帧的曲线都往同一张画布上叠，值 扫过一圈，整颗心就被笔迹画满；
+      曲线随 值 变形，不留旧笔迹；
     · 「值」按真实时间推进，速 是每秒走多少个值（速 2 → 每秒一拍，拍频 = 速/2）；
     · 画笔 #ff003f、粗细 宽=3；左上角 宽 / 值 / 速 三个滑杆可拖动调节；
     · 字幕打字机顺序与停顿照搬（2 / 1 / 2 / 3 / 4 秒），最后显示 宽 / 值 / 速 三个监视器；
@@ -90,9 +90,9 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
 .tbtn.flag{color:#4BD37B;}
 .tbtn.stop{color:#FF6B6B;}
 
-/* 舞台：白底 480×360 坐标系，等比缩放 */
+/* 舞台：白底 480×270（16:9）坐标系，等比缩放 */
 .stage{
-  position:relative;width:100%;aspect-ratio:4/3;background:#fff;
+  position:relative;width:100%;aspect-ratio:16/9;background:#fff;
   border-radius:3px;overflow:hidden;
   box-shadow:0 18px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);
 }
@@ -156,12 +156,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
 .ask button:focus-visible{outline:2px solid var(--sc-blue);outline-offset:1px;}
 .ask button svg{width:15px;height:15px;}
 
-/* 提示与状态 */
-.tip{margin-top:12px;font-size:12px;color:#7C8494;line-height:1.7;text-align:center;}
-.tip kbd{
-  display:inline-block;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.08);
-  border:1px solid var(--line);font:inherit;font-size:11px;color:#CDD3DF;
-}
+/* 无障碍播报区 */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 
 @media (max-width:520px){
@@ -199,7 +194,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   </div>
 
   <div class="stage" id="stage">
-    <canvas id="cv" width="480" height="360" aria-label="白色舞台：红色心形曲线随函数跳动，字幕在底部逐句打出"></canvas>
+    <canvas id="cv" width="480" height="270" aria-label="白色舞台：红色心形曲线随函数跳动，字幕在底部逐句打出"></canvas>
     <div class="monitors" id="monitors" hidden>
       <label class="mon"><b>宽</b><span id="m-w">3</span><input type="range" id="s-w" min="1" max="12" step="1" value="3" aria-label="线条粗细"></label>
       <label class="mon"><b>值</b><span id="m-v">0</span><input type="range" id="s-v" min="0" max="360" step="1" value="0" aria-label="函数值"></label>
@@ -218,17 +213,13 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
     <noscript><p style="position:absolute;inset:0;display:grid;place-content:center;padding:24px;color:#575E75;font-size:14px;text-align:center;background:#fff;">这个页面需要 JavaScript 才能画出心形。</p></noscript>
   </div>
 
-  <p class="tip">
-    左上角的「宽 / 值 / 速」可以拖动滑杆调：宽是线粗，值是相位，速是每秒走多少个值（2 约等于每秒一跳）。<br>
-    键盘彩蛋：依次按 <kbd>L</kbd><kbd>X</kbd><kbd>H</kbd> 变蓝，<kbd>S</kbd><kbd>Y</kbd><kbd>H</kbd> 变红，<kbd>5</kbd><kbd>2</kbd><kbd>0</kbd> 循环变色（按 <kbd>L</kbd> 或 <kbd>S</kbd> 退出）
-  </p>
   <p class="sr" id="live" aria-live="polite"></p>
 </main>
 
 <script>
 (() => {
   'use strict';
-  const W = 480, H = 360;
+  const W = 480, H = 270;   // 16:9 舞台
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d');
   const $ = (id) => document.getElementById(id);
@@ -237,7 +228,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   const mW = $('m-w'), mV = $('m-v'), mS = $('m-s');
   const sW = $('s-w'), sV = $('s-v'), sS = $('s-s');
 
-  /* ---------- 画布：480×360 逻辑坐标，按 DPR 放大 ---------- */
+  /* ---------- 画布：480×270（16:9）逻辑坐标，按 DPR 放大 ---------- */
   function fit() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = W * dpr; cv.height = H * dpr;
@@ -250,19 +241,34 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   const S = { n: 0, pen: 3, speed: 2, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
   let runId = 0, tickHandle = 0, lastT = 0, seq = [];
 
-  /* ---------- 心形：只画那条带 sin 的函数曲线，笔迹一帧帧往上叠 ----------
-     不填充、不清屏：原版就是这么一笔笔画出整颗心的，值 涨到哪里，笔迹就扫到哪里。 */
+  /* ---------- 心形：闭合轮廓 + 当前函数曲线，每帧擦干净再画 ----------
+     心形 = sin 取 ±1 时的两条极限（上沿 / 下沿）首尾相连，只描边不填充；
+     当前那条函数曲线叠在中间，随 值 变形。整幅图每帧重画，不留旧笔迹。 */
   const N = 400, X0 = -1.74, DX = 0.0087;
+  const CX = 240, CY = 135, KX = 100, KY = 60;   // 16:9 舞台中心与缩放
   const PTS = new Float32Array(N * 2);   // 当前曲线
+  const TOP = new Float32Array(N * 2);   // 轮廓上沿（sin=+1）
+  const BOT = new Float32Array(N * 2);   // 轮廓下沿（sin=-1）
   const PI = 3.1415926535897932384626;
   const EO3 = Math.E / 3;                 // 原版 e^1/3
-  function buildCurve(n) {
+  (function buildOutline() {
     let x = X0;
     for (let i = 0; i < N; i++) {
       const c1 = Math.pow(x * x, 1 / 6);  // 原版 10^(log10(x²)/6) = |x|^(1/3)
       const w = EO3 * Math.sqrt(Math.max(0, PI - x * x));
+      const sx = CX + x * KX;
+      TOP[i * 2] = sx; TOP[i * 2 + 1] = CY - (c1 + w) * KY;
+      BOT[i * 2] = sx; BOT[i * 2 + 1] = CY - (c1 - w) * KY;
+      x += DX;
+    }
+  })();
+  function buildCurve(n) {
+    let x = X0;
+    for (let i = 0; i < N; i++) {
+      const c1 = Math.pow(x * x, 1 / 6);
+      const w = EO3 * Math.sqrt(Math.max(0, PI - x * x));
       const y = c1 + w * Math.sin(n * PI * x);
-      PTS[i * 2] = 240 + x * 100; PTS[i * 2 + 1] = 210 - y * 80;
+      PTS[i * 2] = CX + x * KX; PTS[i * 2 + 1] = CY - y * KY;
       x += DX;
     }
   }
@@ -273,35 +279,45 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
     ctx.fillStyle = '#111';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    let size = 22;
+    let size = 20;
     const font = (s) => s + 'px "Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif';
     ctx.font = font(size);
-    while (ctx.measureText(text).width > 458 && size > 11) {
+    while (ctx.measureText(text).width > 458 && size > 10) {
       size -= 1;
       ctx.font = font(size);
     }
-    ctx.fillText(text, 240, 345);
+    ctx.fillText(text, 240, 248);
     ctx.restore();
   }
 
   function paint() {
+    ctx.clearRect(0, 0, W, H);   // 每帧先擦干净，只留这一帧，不拖旧痕迹
     if (S.running) {
       if (S.rainbow) {
         S.hue = (S.hue + 1.2) % 360;
         S.color = 'hsl(' + S.hue.toFixed(1) + ',92%,52%)';
       }
-      // 只画笔迹、不做任何填充：整颗心是靠一帧帧曲线叠出来的（与原版一致）
+      // 心跳：整颗心纵向缩放。「值」每走 2 是一拍，所以拍频 = 速 / 2 次每秒
+      const pulse = 1 + 0.045 * Math.sin(S.n * PI);
       ctx.save();
-      ctx.translate(240, 205); ctx.scale(0.96, 0.9); ctx.translate(-240, -205);
+      ctx.translate(CX, CY); ctx.scale(0.96, 0.92 * pulse); ctx.translate(-CX, -CY);
+      ctx.strokeStyle = S.color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // 1) 心形轮廓：上沿正向 + 下沿反向，闭合后只描边，不填充
+      ctx.beginPath();
+      ctx.moveTo(TOP[0], TOP[1]);
+      for (let i = 1; i < N; i++) ctx.lineTo(TOP[i * 2], TOP[i * 2 + 1]);
+      for (let i = N - 1; i >= 0; i--) ctx.lineTo(BOT[i * 2], BOT[i * 2 + 1]);
+      ctx.closePath();
+      ctx.lineWidth = S.pen; ctx.stroke();
+      // 2) 当前函数曲线：细一号、半透明，叠在轮廓中间
       ctx.beginPath();
       ctx.moveTo(PTS[0], PTS[1]);
       for (let i = 1; i < N; i++) ctx.lineTo(PTS[i * 2], PTS[i * 2 + 1]);
-      ctx.strokeStyle = S.color; ctx.lineWidth = S.pen; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.stroke();
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = Math.max(1, S.pen * 0.45); ctx.stroke();
+      ctx.globalAlpha = 1;
       ctx.restore();
     }
-    // 字幕带每帧清一次（笔迹只管往上叠，字不能跟着糊）
-    ctx.clearRect(0, 326, W, 34);
     drawText(S.caption);
     if (S.monitors) {
       mV.textContent = String(Math.round(S.n));
@@ -313,7 +329,6 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   /* ---------- 帧循环：按真实时间推进「值」，速 是每秒走多少（2 → 每秒一拍） ---------- */
   function startLoop() {
     stopLoop();
-    ctx.clearRect(0, 0, W, H);   // 新的一轮从空白开始，笔迹重新叠
     buildCurve(S.n);
     paint();
     lastT = performance.now();
