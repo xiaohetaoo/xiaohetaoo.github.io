@@ -48,8 +48,8 @@
          2026-11-22 新增当日条目（第二轮全站修复，可见文案）
          2026-11-23 新增当日条目（第三轮静态审查修复，可见文案）
          2026-11-24 新增当日条目（第四至六轮审查修复，可见文案）
-         2026-11-26 更新历史条目压缩为 3–5 行 + 新增当日条目（打印排版修复，可见文案）；2026-11-29 老条目统一压到 3–5 行（11-22 由 12 行合并为 5 行） -->
-    <lastmod>2026-12-08</lastmod>
+         2026-11-26 更新历史条目压缩为 3–5 行 + 新增当日条目（打印排版修复，可见文案）；2026-11-29 老条目统一压到 3–5 行（11-22 由 12 行合并为 5 行）；2026-12-11 新增「神秘礼物」页面条目（可见文案） -->
+    <lastmod>2026-12-11</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
@@ -71,6 +71,12 @@
     <loc>https://xiaohetaoo.github.io/huiyan-shisi.html</loc>
     <lastmod>2026-09-26</lastmod>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://xiaohetaoo.github.io/gift.html</loc>
+    <!-- 2026-12-11 新增：神秘礼物改为原生 canvas 重写（脱离 Scratch 运行时，1.9 MB → 约 30 KB） -->
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://xiaohetaoo.github.io/posts/games-i-played.html</loc>

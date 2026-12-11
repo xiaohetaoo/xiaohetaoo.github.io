@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<!--
+  神秘礼物 · 会跳动的心形函数（原生重写版）
+  原型是 TurboWarp 打包的单文件（1.9 MB，其中 1.79 MB 是 Scratch 运行时、416 KB 是内嵌字体）。
+  这里用 canvas 复刻同一套逻辑，整页不到 30 KB：
+    · 三段口令（1314520 / 收件人 syh / 契约 1），错一步就停，与原版一致；
+    · 心形曲线逐帧重画：x 从 -1.74 每次 +0.0087 共 400 点，
+      y = (x²)^(1/6) + (e/3)·√(π-x²)·sin(值·πx)，屏幕 y = 210 - 80y（原版写的 3.3 被换成 π，照抄不改）；
+    · 值 每帧 +2，于是 sin(2kπx) 形成心跳；画笔 #ff003f、粗细 宽=3；
+    · 字幕打字机顺序与停顿照搬（2 / 1 / 2 / 3 / 4 秒），最后显示 宽 / 值 / 速 三个监视器；
+    · 键盘彩蛋：L X H 变蓝、S Y H 变红、5 2 0 进入循环变色（按 L 或 S 退出）。
+  与原版的差异只有三处（有意为之）：手机端问句用页面内输入框而不是浏览器 prompt；
+  加了顶部的绿旗 / 停止 / 全屏三个按钮；补了返回首页与无障碍标注。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0B0D12">
+<meta name="description" content="小核桃的神秘礼物：输入约定密码，用画笔画出会跳动的心形函数，最后送给收件人一句话。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="神秘礼物 · 会跳动的心形函数 | 小核桃的个人博客">
+<meta property="og:description" content="1314520，然后是收件人和一份契约。">
+<meta property="og:url" content="https://xiaohetaoo.github.io/gift.html">
+<meta property="og:image" content="https://xiaohetaoo.github.io/assets/img/og-image-square.png">
+<meta property="og:site_name" content="小核桃的个人博客">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="神秘礼物 · 会跳动的心形函数 | 小核桃的个人博客">
+<meta name="twitter:description" content="1314520，然后是收件人和一份契约。">
+<meta name="twitter:image" content="https://xiaohetaoo.github.io/assets/img/og-image-square.png">
+<link rel="canonical" href="https://xiaohetaoo.github.io/gift.html">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "神秘礼物 · 会跳动的心形函数",
+  "description": "输入约定密码后，用画笔画出会跳动的心形函数，送给收件人一句话。",
+  "inLanguage": "zh-CN",
+  "url": "https://xiaohetaoo.github.io/gift.html",
+  "isPartOf": { "@type": "WebSite", "name": "小核桃的个人博客", "url": "https://xiaohetaoo.github.io" }
+}
+</script>
+<title>神秘礼物 · 会跳动的心形函数 | 小核桃的个人博客</title>
+<style>
+/* 页面外壳：深色底衬托白色舞台，舞台按 4:3 自适应 */
+:root{ --ink:#0B0D12; --line:rgba(255,255,255,.14); --sc-blue:#4C97FF; --sc-orange:#FF8C1A; --sc-ink:#575E75; }
+*{margin:0;padding:0;box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{
+  min-height:100vh;min-height:100dvh;
+  background:radial-gradient(120% 90% at 50% 0%,#151A24 0%,#0B0D12 60%,#08090D 100%);
+  color:#E8EAF0;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;
+  padding:56px 16px 40px;
+}
+a{color:inherit;}
+.back-blog{
+  position:fixed;left:14px;top:14px;z-index:10;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 12px 8px 10px;border-radius:999px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);
+  color:#E8EAF0;text-decoration:none;font-size:13px;letter-spacing:.02em;
+  backdrop-filter:blur(8px);transition:background .15s,border-color .15s;
+}
+.back-blog:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26);}
+.back-blog svg{width:16px;height:16px;}
+h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bottom:12px;}
+.stage-wrap{width:100%;max-width:760px;}
+
+/* 顶栏：仿打包播放器的三个按钮 */
+.toolbar{
+  display:flex;align-items:center;gap:8px;margin-bottom:8px;color:#AEB4C2;font-size:12px;
+}
+.toolbar .grow{flex:1;}
+.tbtn{
+  width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:#DDE1EA;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;
+}
+.tbtn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);}
+.tbtn:active{transform:scale(.94);}
+.tbtn:focus-visible{outline:2px solid var(--sc-blue);outline-offset:2px;}
+.tbtn svg{width:16px;height:16px;}
+.tbtn.flag{color:#4BD37B;}
+.tbtn.stop{color:#FF6B6B;}
+
+/* 舞台：白底 480×360 坐标系，等比缩放 */
+.stage{
+  position:relative;width:100%;aspect-ratio:4/3;background:#fff;
+  border-radius:3px;overflow:hidden;
+  box-shadow:0 18px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);
+}
+#cv{display:block;width:100%;height:100%;}
+
+/* 变量监视器（原版最后显示的 宽 / 值 / 速） */
+.monitors{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:3px;pointer-events:none;}
+.monitors[hidden]{display:none;}
+.mon{display:flex;align-items:center;gap:4px;font:500 11px/1 "PingFang SC","Microsoft YaHei",sans-serif;color:var(--sc-orange);}
+.mon b{font-weight:500;}
+.mon span{
+  min-width:28px;padding:2px 6px;background:#fff;border:1px solid var(--sc-orange);
+  border-radius:4px;color:var(--sc-orange);font-variant-numeric:tabular-nums;
+}
+
+/* 对话气泡（原版 say 的「密码错误！」等） */
+.bubble{
+  position:absolute;right:10px;top:10px;max-width:200px;
+  padding:7px 10px;background:#fff;border:1px solid rgba(0,0,0,.16);
+  border-radius:12px;color:var(--sc-ink);font-size:13px;line-height:1.35;
+  box-shadow:0 3px 10px rgba(0,0,0,.12);animation:pop .12s ease-out;
+}
+.bubble[hidden]{display:none;}
+.bubble::after{
+  content:"";position:absolute;left:22px;bottom:-7px;
+  width:12px;height:12px;background:#fff;border-right:1px solid rgba(0,0,0,.16);
+  border-bottom:1px solid rgba(0,0,0,.16);transform:rotate(45deg);
+}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+
+/* 问句：仿 Scratch 3 的询问条 */
+.ask{
+  position:absolute;left:10px;right:10px;bottom:10px;
+  background:#fff;border:1px solid rgba(0,0,0,.18);border-radius:6px;
+  padding:9px 10px 10px;box-shadow:0 6px 18px rgba(0,0,0,.16);
+}
+.ask[hidden]{display:none;}
+.ask p{font-size:12.5px;color:var(--sc-ink);margin-bottom:6px;line-height:1.4;}
+.ask .row{display:flex;gap:6px;}
+.ask input{
+  flex:1;min-width:0;padding:7px 9px;font:inherit;font-size:13px;color:#1B1B1B;
+  border:1px solid rgba(0,0,0,.2);border-radius:5px;outline:none;background:#fff;
+}
+.ask input:focus{border-color:var(--sc-blue);box-shadow:0 0 0 2px rgba(76,151,255,.22);}
+.ask button{
+  width:38px;border:1px solid rgba(0,0,0,.12);border-radius:5px;background:#fff;
+  color:var(--sc-blue);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+}
+.ask button:hover{background:#F2F6FF;}
+.ask button:focus-visible{outline:2px solid var(--sc-blue);outline-offset:1px;}
+.ask button svg{width:15px;height:15px;}
+
+/* 提示与状态 */
+.tip{margin-top:12px;font-size:12px;color:#7C8494;line-height:1.7;text-align:center;}
+.tip kbd{
+  display:inline-block;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.08);
+  border:1px solid var(--line);font:inherit;font-size:11px;color:#CDD3DF;
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+
+@media (max-width:520px){
+  body{padding:52px 10px 28px;}
+  h1{font-size:13px;}
+  .toolbar{font-size:11px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .bubble{animation:none;}
+  .back-blog,.tbtn{transition:none;}
+}
+</style>
+</head>
+<body>
+<a class="back-blog" href="index.html" aria-label="返回博客首页">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+  返回首页
+</a>
+
+<main class="stage-wrap">
+  <h1>神秘礼物</h1>
+
+  <div class="toolbar">
+    <button class="tbtn flag" id="btn-flag" type="button" aria-label="重新开始（绿旗）" title="重新开始">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5c4-2 7 2 11 0v8c-4 2-7-2-11 0z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button class="tbtn stop" id="btn-stop" type="button" aria-label="停止" title="停止">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4h10l3 3v10l-3 3H7l-3-3V7z"/></svg>
+    </button>
+    <button class="tbtn" id="btn-fs" type="button" aria-label="全屏" title="全屏">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    </button>
+    <span class="grow"></span>
+    <span id="status">等待开始</span>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="480" height="360" aria-label="白色舞台：红色心形曲线随函数跳动，字幕在底部逐句打出"></canvas>
+    <div class="monitors" id="monitors" hidden>
+      <div class="mon"><b>宽</b><span id="m-w">3</span></div>
+      <div class="mon"><b>值</b><span id="m-v">0</span></div>
+      <div class="mon"><b>速</b><span id="m-s">2</span></div>
+    </div>
+    <div class="bubble" id="bubble" hidden></div>
+    <form class="ask" id="ask" hidden>
+      <p id="ask-q"></p>
+      <div class="row">
+        <input id="ask-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="回答">
+        <button type="submit" aria-label="确认">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+        </button>
+      </div>
+    </form>
+    <noscript><p style="position:absolute;inset:0;display:grid;place-content:center;padding:24px;color:#575E75;font-size:14px;text-align:center;background:#fff;">这个页面需要 JavaScript 才能画出心形。</p></noscript>
+  </div>
+
+  <p class="tip">
+    键盘彩蛋：依次按 <kbd>L</kbd><kbd>X</kbd><kbd>H</kbd> 变蓝，<kbd>S</kbd><kbd>Y</kbd><kbd>H</kbd> 变红，<kbd>5</kbd><kbd>2</kbd><kbd>0</kbd> 循环变色（按 <kbd>L</kbd> 或 <kbd>S</kbd> 退出）
+  </p>
+  <p class="sr" id="live" aria-live="polite"></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const W = 480, H = 360, FPS = 30;
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), askBox = $('ask'), askQ = $('ask-q'), askInput = $('ask-input');
+  const bubble = $('bubble'), monitors = $('monitors'), live = $('live'), statusEl = $('status');
+  const mW = $('m-w'), mV = $('m-v'), mS = $('m-s');
+
+  /* ---------- 画布：480×360 逻辑坐标，按 DPR 放大 ---------- */
+  function fit() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  fit();
+  window.addEventListener('resize', fit);
+
+  /* ---------- 状态 ---------- */
+  const S = { n: 0, pen: 3, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
+  let runId = 0, timer = null, seq = [];
+
+  /* ---------- 心形曲线（照抄原版公式与迭代） ---------- */
+  const PTS = new Float32Array(400 * 2);
+  const PI = 3.1415926535897932384626;
+  function buildHeart(n) {
+    let x = -1.74;
+    for (let i = 0; i < 400; i++) {
+      const c1 = Math.pow(x * x, 1 / 6);          // 原版 10^(log10(x²)/6) = |x|^(1/3)
+      const c2 = Math.E / 3;                      // 原版 e^1/3
+      const c3 = Math.sqrt(PI - x * x);
+      const c4 = Math.sin(n * PI * x);
+      const y = c1 + c2 * c3 * c4;
+      PTS[i * 2] = 240 + x * 100;
+      PTS[i * 2 + 1] = 210 - y * 80;
+      x += 0.0087;
+    }
+  }
+
+  function drawText(text) {
+    if (!text) return;
+    ctx.save();
+    ctx.fillStyle = '#111';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let size = 22;
+    const font = (s) => s + 'px "Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.font = font(size);
+    while (ctx.measureText(text).width > 458 && size > 11) {
+      size -= 1;
+      ctx.font = font(size);
+    }
+    ctx.fillText(text, 240, 345);
+    ctx.restore();
+  }
+
+  function paint() {
+    ctx.clearRect(0, 0, W, H);
+    if (S.running) {
+      if (S.rainbow) {
+        S.hue = (S.hue + 3.6) % 360;
+        ctx.strokeStyle = 'hsl(' + S.hue.toFixed(1) + ',100%,50%)';
+      } else {
+        ctx.strokeStyle = S.color;
+      }
+      ctx.lineWidth = S.pen;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 400; i++) {
+        const X = PTS[i * 2], Y = PTS[i * 2 + 1];
+        if (!isFinite(X) || !isFinite(Y)) continue;
+        i === 0 ? ctx.moveTo(X, Y) : ctx.lineTo(X, Y);
+      }
+      ctx.stroke();
+    }
+    drawText(S.caption);
+    if (S.monitors) mV.textContent = String(S.n);
+  }
+
+  /* ---------- 帧循环：原版 30 帧，每帧 值+2 后重画 ---------- */
+  function startLoop() {
+    stopLoop();
+    buildHeart(S.n);
+    paint();
+    timer = setInterval(() => {
+      S.n += 2;
+      buildHeart(S.n);
+      paint();
+    }, 1000 / FPS);
+  }
+  function stopLoop() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  /* ---------- 小工具 ---------- */
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function type(text, cps = 20, token = runId) {
+    S.caption = '';
+    for (let i = 1; i <= text.length; i++) {
+      if (token !== runId) return false;
+      S.caption = text.slice(0, i);
+      live.textContent = S.caption;
+      await sleep(1000 / cps);
+    }
+    return token === runId;
+  }
+  async function say(text, ms) {
+    bubble.textContent = text;
+    bubble.hidden = false;
+    live.textContent = text;
+    await sleep(ms);
+    bubble.hidden = true;
+  }
+  let pendingAsk = null;
+  function ask(question) {
+    return new Promise((resolve) => {
+      askQ.textContent = question;
+      askBox.hidden = false;
+      askInput.value = '';
+      statusEl.textContent = '等待输入';
+      const done = (value) => {
+        if (pendingAsk !== done) return;   // 已被「停止 / 重开」作废，忽略迟到的提交
+        pendingAsk = null;
+        askBox.onsubmit = null;
+        askBox.hidden = true;
+        resolve(value);
+      };
+      pendingAsk = done;
+      askBox.onsubmit = (e) => {
+        e.preventDefault();
+        done(askInput.value.trim());
+      };
+      askInput.focus({ preventScroll: true });
+    });
+  }
+
+  /* ---------- 重置 ---------- */
+  function reset() {
+    runId++;
+    if (pendingAsk) { const cancel = pendingAsk; pendingAsk = null; cancel(null); }
+    stopLoop();
+    S.running = false; S.n = 0; S.pen = 3; S.color = '#ff003f'; S.rainbow = false; S.hue = 0;
+    S.caption = ''; S.monitors = false;
+    bubble.hidden = true; monitors.hidden = true; askBox.hidden = true;
+    askBox.onsubmit = null;
+    ctx.clearRect(0, 0, W, H);
+    live.textContent = '';
+    statusEl.textContent = '等待开始';
+  }
+
+  /* ---------- 主流程：完全照搬原版三段口令 ---------- */
+  // 从站点口令框走完三步进来的会带 #open：三道问都省掉，直接开始画
+  function unlockedByHash() {
+    return /(^|[#&])open(?:$|[=&])/.test(location.hash);
+  }
+  function beginShow(token) {
+    S.name = '施瑶涵';
+    S.running = true;
+    statusEl.textContent = '跳动中';
+    startLoop();
+    captions(token);
+  }
+  async function main() {
+    reset();
+    const token = runId;
+    if (unlockedByHash()) { beginShow(token); return; }
+    statusEl.textContent = '等待输入';
+
+    const pwd = await ask('7位密码？');
+    if (token !== runId) return;
+    if (!(pwd === '1314520' || pwd === '5201314')) {
+      statusEl.textContent = '已停止';
+      await say('密码错误！', 1000);
+      return;
+    }
+
+    const who = await ask('收件人姓名？(拼音首字母)');
+    if (token !== runId) return;
+    if (!(who.toLowerCase() === 'syh' || who === '施瑶涵')) {
+      statusEl.textContent = '已停止';
+      await say('不对哦', 1000);
+      return;
+    }
+
+    const sure = await ask('这是一份契约，你知道你在做什么！(输入1继续，输入0终止)');
+    if (token !== runId) return;
+    if (sure !== '1') {
+      statusEl.textContent = '已停止';
+      await say('程序终止！', 1000);
+      return;
+    }
+
+    beginShow(token);
+  }
+
+  async function captions(token) {
+    const steps = [
+      ['这是一个爱心函数', 2000],
+      ['函数表达式为', 1000],
+      ['f(x)=x^(2/3)+0.9*(3.3-x^2)^0.5sin(nπx)', 2000],
+      ['永久跳动象征着永恒的爱', 3000],
+      ['送给' + S.name + '宝贝', 4000]
+    ];
+    for (const [text, hold] of steps) {
+      await type(text, text.length > 24 ? 28 : 20, token);
+      if (token !== runId) return;
+      await sleep(hold);
+      if (token !== runId) return;
+    }
+    S.caption = '';
+    live.textContent = '宽 3，值 ' + S.n + '，速 2';
+    S.monitors = true;
+    monitors.hidden = false;
+    mW.textContent = String(S.pen);
+    mS.textContent = '2';
+  }
+
+  /* ---------- 键盘彩蛋：L X H / S Y H / 5 2 0 ---------- */
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k.length !== 1) return;
+    seq.push(k);
+    if (seq.length > 16) seq.shift();
+    const tail = (n) => seq.slice(-n).join('');
+    if (tail(3) === 'lxh') { S.rainbow = false; S.color = '#2f54eb'; }
+    if (tail(3) === 'syh') { S.rainbow = false; S.color = '#ff003f'; }
+    if (tail(3) === '520') { S.rainbow = true; }
+    if (S.rainbow && (k === 'l' || k === 's')) { S.rainbow = false; }
+  });
+
+  /* ---------- 控件 ---------- */
+  $('btn-flag').addEventListener('click', () => { main(); });
+  $('btn-stop').addEventListener('click', () => { reset(); });
+  $('btn-fs').addEventListener('click', () => {
+    const box = document.querySelector('.stage-wrap');
+    if (!document.fullscreenElement) {
+      (box.requestFullscreen || box.webkitRequestFullscreen || (() => {})).call(box);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+    }
+  });
+
+  main();
+})();
+</script>
+</body>
+</html>

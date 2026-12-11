@@ -44,7 +44,7 @@
 
   /* ---------- 0. 深浅主题切换 ---------- */
   // json 数据的缓存版本号，跟页面资源的 ?v= 一起升，避免部署后浏览器还拿旧 json
-  var DATA_VER = "20261208a";
+  var DATA_VER = "20261211a";
 
   var themeBtn = document.getElementById("theme-toggle");
   var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
@@ -3730,6 +3730,9 @@
       { k: "7436474582453",   v: "生日快乐！", a: "birthday" },
       // 「小核桃的礼物」是生日流程的第二个入口口令（母表 2026-10-04 新增），与上面同一条流程
       { k: "小核桃的礼物",     v: "生日快乐！", a: "birthday" },
+      // 神秘礼物入口（2026-12-11）：口令就写「神秘礼物」，命中后接着逐一问收件人 →
+      // 契约，都过了才带 #open 进 gift.html（页面自己那套三问随之跳过）
+      { k: "神秘礼物",         v: "礼物在等你", a: "gift" },
       { k: "7755",            v: "生日快乐！" },
       { k: "小核桃",          v: "找我什么事呀awa" },
       { k: "小核桃哦",        v: "哦？找我什么事呀awa" },
@@ -3756,37 +3759,52 @@
     var submit = document.getElementById("key-modal-submit");
     var lastFocus = null;
 
-    /* ---- 称呼流程（特殊口令 7436474582453 → 生日页）的两态状态机 ----
-       key  ：输口令（初始态）
-       name ：问称呼，输入框换文案；校验一过就直接跳生日页
+    /* ---- 两段多步流程共用一套状态机 ----
+       key     ：输口令（初始态）
+       name    ：生日流程——问称呼，校验一过直接跳生日页
+       giftWho ：神秘礼物流程第 2 步——问收件人（拼音首字母）
+       giftOk  ：神秘礼物流程第 3 步——确认契约，输入 1 才放行
        长度提示不再单独占一行：原来这里动态建 .key-modal-hint 写「不超过 5 个字，字母算半个」，
        2026-10-18 用户要求并进输入框 placeholder、文案精简为「不超过 5 个字」，该节点已删。
        顺带：步骤行（key-modal-step「第 2 步 · 共 2 步」）同日按用户要求去掉——
-       两段流程的进度感改由标题联动（口令彩蛋 → 收到口令）+ 问句提权承担。 */
+       进度感改由标题联动（口令彩蛋 → 收到口令）+ 问句提权承担。
+       2026-12-11：多步流程从「一个 name 态」扩到 giftWho / giftOk 两态，文案集中到 MODE_TEXT，
+       避免 setMode 里叠三元表达式。 */
     var MODE = "key";
     var flowGen = 0;   // 换屏代次：关弹窗/复位就 +1，作废还在飞的那次换屏
     var labelEl = modal.querySelector(".key-modal-label");
     var titleEl = document.getElementById("key-modal-title");
 
+    // 每种模式的四处文案 + 输入长度上限；key 态是「口令彩蛋」，其余都是「收到口令」
+    var MODE_TEXT = {
+      key:     { label: "输入口令", title: "口令彩蛋", submit: "提交口令", ph: "请输入口令",
+                 aria: "输入口令", max: 60 },
+      name:    { label: "怎么称呼你？", title: "收到口令", submit: "继续", ph: "不超过 5 个字",
+                 aria: "输入称呼，不超过 5 个字", max: 16 },
+      giftWho: { label: "收件人是谁？", title: "收到口令", submit: "继续", ph: "拼音首字母",
+                 aria: "输入收件人姓名的拼音首字母", max: 20 },
+      giftOk:  { label: "这是一份契约，你确定吗？", title: "收到口令", submit: "继续", ph: "输入 1 继续，0 终止",
+                 aria: "输入 1 继续，输入 0 终止", max: 20 }
+    };
+
     function setMode(m) {
       MODE = m;
-      var isName = m === "name";
-      // 标签两态：称呼态由 CSS 提权成面板里最大的问句（17px/600/--text-1）
+      var t = MODE_TEXT[m] || MODE_TEXT.key;
+      // 非口令态由 CSS 把标签提权成面板里最大的问句（17px/600/--text-1）
       if (labelEl) {
-        labelEl.textContent = isName ? "怎么称呼你？" : "输入口令";
-        labelEl.classList.toggle("is-name", isName);
+        labelEl.textContent = t.label;
+        labelEl.classList.toggle("is-name", m !== "key");
       }
-      /* 标题跟着换：口令态是「口令彩蛋」，称呼态换成「收到口令」——
+      /* 标题跟着换：口令态是「口令彩蛋」，其余步骤换成「收到口令」——
          面板最大的那行字必须自己变，否则换屏后视觉上像什么都没发生
          （只改小字标签的旧做法已证明不够，2026-10-11）。 */
-      if (titleEl) titleEl.textContent = isName ? "收到口令" : "口令彩蛋";
-      if (submit) submit.setAttribute("aria-label", isName ? "继续" : "提交口令");
-      // 称呼态的 placeholder 兼作长度提示（原为「输入你的称呼」+ 输入框下方单独一行提示）
-      input.placeholder = isName ? "不超过 5 个字" : "请输入口令";
-      // 可访问名随两态同步：placeholder 只给视觉，朗读名不能跟实际用途脱节（20261001d）；
-      // 长度约束写进朗读名，屏读器用户也能听到（视觉提示已并进 placeholder）
-      input.setAttribute("aria-label", isName ? "输入称呼，不超过 5 个字" : "输入口令");
-      input.maxLength = isName ? 16 : 60;
+      if (titleEl) titleEl.textContent = t.title;
+      if (submit) submit.setAttribute("aria-label", t.submit);
+      // 各步的 placeholder 兼作提示（生日流程：长度约束；礼物流程：该填什么）
+      input.placeholder = t.ph;
+      // 可访问名随状态同步：placeholder 只给视觉，朗读名不能跟实际用途脱节（20261001d）
+      input.setAttribute("aria-label", t.aria);
+      input.maxLength = t.max;
     }
     // 回到初始态并清空：关弹窗、以及打开弹窗时兜底调用
     function resetFlow() {
@@ -3813,22 +3831,48 @@
     function preloadBirthday() {
       try { fetch(siteRoot(false) + "/birthday.html", { cache: "default" }).catch(function () {}); } catch (e) {}
     }
-    function startName() {
-      preloadBirthday();
+    // 通用抽屉换屏：startName / startGift 共用。reduced 走直接切，其余先上滑再下滑
+    function swapTo(apply) {
       var body = modal.querySelector(".key-modal-body");
       var reduced = REDUCED_MQ.matches; // live 判：开弹窗那一刻的减动效状态
-      if (!body || reduced) { applyName(); return; }
+      if (!body || reduced) { apply(); return; }
       var gen = ++flowGen;
       body.classList.add("is-swapping");
       setTimeout(function () {
         if (gen !== flowGen) return;   // 这 0.22s 里弹窗被关了/复位了，放弃这次换屏
-        applyName();
+        apply();
         body.classList.remove("is-swapping");
         body.classList.add("is-entering");
         setTimeout(function () {
           if (gen === flowGen) body.classList.remove("is-entering");
         }, 300);
       }, 220);
+    }
+    function startName() {
+      preloadBirthday();
+      swapTo(applyName);
+    }
+    // 神秘礼物：预热后切到第 2 步（问收件人）。同走 swapTo，视觉与生日流程一致
+    function preloadGift() {
+      try { fetch(siteRoot(true) + "gift.html", { cache: "default" }).catch(function () {}); } catch (e) {}
+    }
+    function applyStep(m, hint) {
+      input.value = "";
+      result.textContent = hint;
+      result.setAttribute("data-state", "empty");
+      setMode(m);
+      try { input.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function startGift() {
+      preloadGift();
+      swapTo(function () { applyStep("giftWho", "口令对了，接着写收件人"); });
+    }
+    // 三步全过：进 gift.html，用 #open 告诉页面「口令已经走完了」。
+    // 相对路径交给 siteRoot（文章页在 /posts/ 下要回上一级）；hash 不参与请求，
+    // preloadGift 抓到的缓存能被这次导航直接命中。
+    function goGift() {
+      var base = typeof siteRoot === "function" ? siteRoot(true) : "";
+      window.location.href = base + "gift.html#open";
     }
     // 校验通过：直接跳生日页。称呼放在 hash 里传（#name=）——fragment 不参与 HTTP
     // 请求，startName 里预热的 birthday.html 缓存才能被这次导航命中；?name= 仍被
@@ -3881,6 +3925,10 @@
       }
       if (hit.a === "birthday") {   // 特殊口令：不显示文案，改走「问称呼 → 生日页」
         startName();
+        return;
+      }
+      if (hit.a === "gift") {       // 神秘礼物：问收件人 → 契约 → gift.html#open
+        startGift();
         return;
       }
       result.textContent = hit.v;
@@ -3956,8 +4004,37 @@
     });
     // 不做实时反馈：input 只更新 value，结果只在按 Enter / 点提交按钮后渲染。
     // （设计要求：必须显式确认才显示结果，避免边输入边闪。）
-    // 提交按钮 / 回车都走这里：按当前模式分流（key 渲结果、name 校验称呼、confirm 直接进）
+    // 提交按钮 / 回车都走这里：按当前模式分流（key 渲结果、name 校验称呼、
+    // giftWho 校验收件人、giftOk 校验契约；通过即跳转）
     function submitOnce() {
+      if (MODE === "giftWho") {
+        var who = cleanName(input.value);
+        // 与原版一致：拼音首字母 syh（不分大小写，normText 已归一）或中文全名
+        if (normText(who) === "syh" || who === "施瑶涵") {
+          swapTo(function () { applyStep("giftOk", "这是一份契约，输入 1 继续"); });
+        } else {
+          result.textContent = who ? "不对哦" : "先写收件人吧~";
+          result.setAttribute("data-state", "miss");
+          try { input.focus({ preventScroll: true }); } catch (e) {}
+        }
+        return;
+      }
+      if (MODE === "giftOk") {
+        var ok = normText(input.value);
+        if (ok === "1") { goGift(); return; }
+        if (ok === "0") {
+          // 原版这里是 say「程序终止！」后 stop all：这里显示一拍再复位回口令态
+          result.textContent = "程序终止！";
+          result.setAttribute("data-state", "miss");
+          var gen = flowGen;
+          setTimeout(function () { if (gen === flowGen) resetFlow(); }, 900);
+          return;
+        }
+        result.textContent = "输入 1 继续，输入 0 终止";
+        result.setAttribute("data-state", "miss");
+        try { input.focus({ preventScroll: true }); } catch (e) {}
+        return;
+      }
       if (MODE === "name") {
         var nm = cleanName(input.value);
         if (!nm) {

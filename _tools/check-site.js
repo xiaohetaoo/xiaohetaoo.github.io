@@ -16,7 +16,7 @@
  *      （noscript 顺序 == sortProjects；标题解码 HTML 实体）
  *   5. ItemList 顺序（含 position 连续）== sortProjects 显示序
  *   6. sitemap 文章 slug 集合、<loc> 无 fragment（2026-11-22）、<loc> 无重复、
- *      顶层 9 页齐全、总数 == 9 + 文章数（项目锚点 #p= 已移除）
+ *      顶层 10 页齐全、总数 == 10 + 文章数（项目锚点 #p= 已移除）
  *   7. 每篇文章 post-nav 静态链 == sortPosts 邻居（含首/末篇 ghost；nav 恰好一个、
  *      class 允许多值、href 认 ../posts/ 等价写法）
  *   8. feed.xml 结构：根子元素白名单 + 游离文本 0 + 标签配对正确（xmlScan 标签栈，
@@ -103,7 +103,8 @@ const SITE = 'https://xiaohetaoo.github.io';
 // 顶层页清单：updates.html 与 birthday.html 2026-10-05 起纳入——此前漏登记，两页的
 // JSON-LD 无人校验、?v= 漂移会静默逃逸（birthday 无 ?v=，门禁 1 零命中无害；404 在列但不入 sitemap，属有意）
 const TOP = ['index.html', 'archive.html', 'projects.html', 'updates.html', '404.html', 'about.html',
-  'birthday.html', 'teacher-primary.html', 'teacher-junior.html', 'teacher-senior.html', 'huiyan-shisi.html'];
+  'birthday.html', 'teacher-primary.html', 'teacher-junior.html', 'teacher-senior.html', 'huiyan-shisi.html',
+  'gift.html'];
 const POST_PAGES = (() => {
   try {
     return fs
@@ -279,7 +280,7 @@ for (const f of verFiles) {
   // _template 允许无引用（它是模板）；自包含页（birthday/teacher×3/huiyan）按设计
   // 不引 style.css/main.js、无 ?v= 体系，同样豁免；其余页面必须至少一个站内 ?v=
   const NO_VER_OK = new Set(['posts/_template.html', 'birthday.html', 'teacher-primary.html',
-    'teacher-junior.html', 'teacher-senior.html', 'huiyan-shisi.html']);
+    'teacher-junior.html', 'teacher-senior.html', 'huiyan-shisi.html', 'gift.html']);
   if (!internalHits && !NO_VER_OK.has(f)) verNoRef.push(f);
 }
 check(
@@ -375,9 +376,10 @@ check(
 // 2026-10-11 加固：改用「显式期望集」而不是「size + 成员」——
 // 旧口径下把一个顶层页的 <loc> 换成另一页的重复项（如 about.html → 再写一遍
 // updates.html），总数仍是 37、两个集合比较也都过，about 就此从 sitemap 消失却无人发现。
-// 现在另外比对「<loc> 本身必须两两不同」与「9 个顶层页必须逐个在列」。
+// 现在另外比对「<loc> 本身必须两两不同」与「10 个顶层页必须逐个在列」。
 const TOP_IN_SITEMAP = ['/', '/archive.html', '/projects.html', '/about.html', '/updates.html',
-  '/teacher-primary.html', '/teacher-junior.html', '/teacher-senior.html', '/huiyan-shisi.html'];
+  '/teacher-primary.html', '/teacher-junior.html', '/teacher-senior.html', '/huiyan-shisi.html',
+  '/gift.html'];
 const slugs = new Set(posts.map((p) => p.slug));
 const locSlugs = new Set(sitemapPosts.map((u) => u.split('/posts/')[1].replace(/\.html$/, '')));
 check(
@@ -393,7 +395,7 @@ check('sitemap <loc> 不含 fragment（#' + '）', fragLocs.length === 0, fragLo
 // <loc> 两两不同（重复项会静默顶替被删掉的那一条）
 const dupLocs = sitemapLocs.filter((u, i) => sitemapLocs.indexOf(u) !== i);
 check('sitemap <loc> 无重复', dupLocs.length === 0, [...new Set(dupLocs)].join(', '));
-// 9 个顶层页逐个在列（旧口径只查总数，某页被换成幽灵 URL 也能过）
+// 10 个顶层页逐个在列（旧口径只查总数，某页被换成幽灵 URL 也能过）
 const topPaths = new Set(
   sitemapLocs
     .filter((u) => !u.includes('/posts/') && !u.includes('#p='))
@@ -402,11 +404,11 @@ const topPaths = new Set(
     })
 );
 const missingTop = TOP_IN_SITEMAP.filter((p) => !topPaths.has(p));
-check('sitemap 顶层 9 页齐全', missingTop.length === 0, '缺: ' + missingTop.join(', '));
-// 9 个顶层页在 sitemap 里（index / archive / projects / about / updates / 三张恩师画页 / 慧眼识私），404 不入 sitemap
+check('sitemap 顶层 10 页齐全', missingTop.length === 0, '缺: ' + missingTop.join(', '));
+// 10 个顶层页在 sitemap 里（index / archive / projects / about / updates / 三张恩师画页 / 慧眼识私 / 神秘礼物），404 不入 sitemap
 check(
-  'sitemap 总数 ' + sitemapLocs.length + ' == 9 + ' + posts.length + '（项目锚点已移除）',
-  sitemapLocs.length === 9 + posts.length
+  'sitemap 总数 ' + sitemapLocs.length + ' == 10 + ' + posts.length + '（项目锚点已移除）',
+  sitemapLocs.length === 10 + posts.length
 );
 
 // 7. post-nav 静态链
