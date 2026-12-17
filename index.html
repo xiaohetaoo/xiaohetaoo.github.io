@@ -127,7 +127,7 @@
   <link rel="shortcut icon" href="assets/img/favicon.ico" />
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png" />
   <link rel="alternate" type="application/atom+xml" title="小核桃的个人博客" href="/feed.xml" />
-  <link rel="stylesheet" href="assets/css/style.css?v=20261211b" />
+  <link rel="stylesheet" href="assets/css/style.css?v=20261217b" />
   <!-- 百度统计（预渲染守卫：投机规则会预渲染本页，副本里不上报、真被点开（prerenderingchange）再跑，否则刷脏 PV） -->
   <script>
 var _hmt = _hmt || [];
@@ -331,6 +331,10 @@ var _hmt = _hmt || [];
               <li><a href="https://wwbau.lanzoub.com/i69rF45golwd" target="_blank" rel="noopener">游戏第九艺术</a></li>
               <li>粒子轨道可视化 · 本站首页</li>
 </ul>
+            <!-- 补充入口放在 fallback-list 之外：门禁 4 会把列表里每个 li 的全部文本
+                 当作项目标题与 projects.json 比对，追加第二个链接会把「（微软商店）」
+                 揉进标题而报假失败（2026-12-17 补，与 projects.html 同口径） -->
+            <p class="sub">核核工具箱另已上架 <a href="https://apps.microsoft.com/detail/9P3RBH6T8MXL?hl=zh-hans&gl=CN&ocid=pdpshare" target="_blank" rel="noopener">微软商店</a>；核语言另已上架 <a href="https://apps.microsoft.com/detail/9P3JP05CJV67?hl=zh-cn&gl=CN&ocid=pdpshare" target="_blank" rel="noopener">微软商店</a>。</p>
           </noscript>
           <p class="sub" data-loading>正在加载项目列表…</p>
         </div>
@@ -428,10 +432,10 @@ var _hmt = _hmt || [];
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=20261211b"></script>
+  <script src="assets/js/main.js?v=20261217b"></script>
   <!-- 节日祝福弹窗：文案与数据都在 festival.js 顶部（= 审核稿定稿），样式自包含不依赖 style.css；
        预览任一节日加 ?festival=<id>（如 ?festival=qixi-2027，id 带年份后缀见表），正式弹出门槛见文件头注释 -->
-  <script src="assets/js/festival.js?v=20261211b"></script>
+  <script src="assets/js/festival.js?v=20261217b"></script>
 
   <div class="key-modal" id="key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" hidden>
     <div class="key-modal-backdrop" data-key-close></div>

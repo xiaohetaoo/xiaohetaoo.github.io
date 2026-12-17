@@ -5,7 +5,7 @@
   这里用 canvas 复刻同一套逻辑，整页不到 30 KB：
     · 三段口令（1314520 / 收件人 syh / 契约 1），错一步就停，与原版一致；
     · 心形只画笔迹、不填充，且每帧清屏重画：x 从 -1.74 每次 +0.0087 共 400 点，
-      y = (x²)^(1/6) + (e/3)·√(π-x²)·sin(值·πx)，屏幕 y = 210 - 80y（原版写的 3.3 被换成 π，照抄不改）；
+      y = (x²)^(1/6) + (e/3)·√(π-x²)·sin(值·πx)，屏幕 y = 142 - 53y（CX=240, CY=142, KX=66, KY=53）；
       曲线随 值 变形，不留旧笔迹；
     · 「值」按真实时间推进，速 是每秒走多少个值（速 2 → 每秒一拍，拍频 = 速/2）；
     · 画笔 #ff003f、粗细 宽=3；左上角 宽 / 值 / 速 三个滑杆可拖动调节；
@@ -48,7 +48,7 @@
 </script>
 <title>神秘礼物 · 会跳动的心形函数 | 小核桃的个人博客</title>
 <style>
-/* 页面外壳：深色底衬托白色舞台，舞台按 4:3 自适应 */
+/* 页面外壳：深色底衬托白色舞台，舞台按 16:9 自适应 */
 :root{ --ink:#0B0D12; --line:rgba(255,255,255,.14); --sc-blue:#4C97FF; --sc-orange:#FF8C1A; --sc-ink:#575E75; }
 *{margin:0;padding:0;box-sizing:border-box;}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
@@ -72,6 +72,24 @@ a{color:inherit;}
 .back-blog svg{width:16px;height:16px;}
 h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bottom:12px;}
 .stage-wrap{width:100%;max-width:min(1400px, calc((100vh - 210px) * 16 / 9));}  /* 能吃满屏幕宽，同时按视口高度反推上限，保证 16:9 整块在首屏内 */
+
+/* 全屏（2026-12-17 审查补）：浏览器会把全屏元素固定成 position:fixed; inset:0，
+   但 .stage-wrap 的 max-width 与 body 的上边距不会跟着变——原本会缩在左上角、四周发黑。
+   全屏时改成纵向居中铺满，舞台与工具栏按「视口高度扣掉标题和工具栏」反推 16:9 宽度。 */
+.stage-wrap:fullscreen,
+.stage-wrap:-webkit-full-screen{
+  width:100%;height:100%;max-width:none;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:16px 16px 20px;background:#08090D;
+}
+.stage-wrap:fullscreen h1,
+.stage-wrap:-webkit-full-screen h1{flex:none;margin:0 0 8px;}
+.stage-wrap:fullscreen .toolbar,
+.stage-wrap:-webkit-full-screen .toolbar{flex:none;}
+.stage-wrap:fullscreen .toolbar,
+.stage-wrap:-webkit-full-screen .toolbar,
+.stage-wrap:fullscreen .stage,
+.stage-wrap:-webkit-full-screen .stage{width:min(100%, calc((100vh - 132px) * 16 / 9));max-width:1600px;}
 
 /* 顶栏：仿打包播放器的三个按钮 */
 .toolbar{
@@ -235,7 +253,8 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   fit();
-  window.addEventListener('resize', fit);
+  // 改尺寸会重置画布位图（内容清空）：重设后再补画一帧，暂停态或字幕才不会被 resize 擦掉
+  window.addEventListener('resize', () => { fit(); paint(); });
 
   /* ---------- 状态 ---------- */
   const S = { n: 0, pen: 3, speed: 6, color: '#ff003f', rainbow: false, hue: 0, name: '施瑶涵', running: false, caption: '', monitors: false };
@@ -246,7 +265,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   const N = 400, X0 = -1.74, DX = 0.0087;
   /* 缩放：照搬原版 goto(x*100, y*80) 的横纵比 100:80，避免心被压扁。
      函数值域：上沿最高 2.364（x≈∓0.73）、下沿最低 -1.606（x≈0），跨度 3.970；x 跨度 3.480。
-     KY 53 → 高 210px，KX = 53*1.245 ≈ 66 → 宽 230px。CY 139 时顶 13.7、底 224.1，字幕基线 248，互不压。 */
+     KY 53 → 高 210.4px，KX = 53*1.245 ≈ 66 → 宽 229.7px。CY 142 时顶 16.7、底 227.1，字幕基线 248，互不压。 */
   const CX = 240, CY = 142, KX = 66, KY = 53;
   const PTS = new Float32Array(N * 2);   // 当前曲线
   const PI = 3.1415926535897932384626;
@@ -372,6 +391,7 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
     stopLoop();
     S.running = false; S.n = 0; S.pen = 3; S.speed = 6; S.color = '#ff003f'; S.rainbow = false; S.hue = 0;
     S.caption = ''; S.monitors = false;
+    seq = [];   // 清掉上一轮残留的键盘序列，免得旧按键拼进新一轮彩蛋
     bubble.hidden = true; monitors.hidden = true; askBox.hidden = true;
     askBox.onsubmit = null;
     sW.value = '3'; sV.value = '0'; sS.value = '6';
@@ -486,13 +506,26 @@ h1{font-size:15px;font-weight:600;letter-spacing:.16em;color:#AEB4C2;margin-bott
   /* ---------- 控件 ---------- */
   $('btn-flag').addEventListener('click', () => { main(); });
   $('btn-stop').addEventListener('click', () => { reset(); });
-  $('btn-fs').addEventListener('click', () => {
+  const btnFs = $('btn-fs');
+  // 全屏按钮的说明文字跟着实际状态走（进入 → 退出全屏），屏读器和悬停提示都不再一直念「全屏」
+  function syncFsLabel() {
+    const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const text = on ? '退出全屏' : '全屏';
+    btnFs.setAttribute('aria-label', text);
+    btnFs.title = text;
+  }
+  document.addEventListener('fullscreenchange', syncFsLabel);
+  document.addEventListener('webkitfullscreenchange', syncFsLabel);
+  btnFs.addEventListener('click', () => {
     const box = document.querySelector('.stage-wrap');
-    if (!document.fullscreenElement) {
-      (box.requestFullscreen || box.webkitRequestFullscreen || (() => {})).call(box);
-    } else {
-      (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
-    }
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    // 浏览器拒绝全屏（iframe 权限、手势失效等）时静默忽略，别在控制台留下未处理的 Promise 拒绝
+    try {
+      const ret = fsEl
+        ? (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document)
+        : (box.requestFullscreen || box.webkitRequestFullscreen || (() => {})).call(box);
+      if (ret && typeof ret.catch === 'function') ret.catch(() => {});
+    } catch (err) {}
   });
 
   main();

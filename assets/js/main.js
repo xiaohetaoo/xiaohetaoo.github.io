@@ -44,7 +44,7 @@
 
   /* ---------- 0. 深浅主题切换 ---------- */
   // json 数据的缓存版本号，跟页面资源的 ?v= 一起升，避免部署后浏览器还拿旧 json
-  var DATA_VER = "20261211b";
+  var DATA_VER = "20261217b";
 
   var themeBtn = document.getElementById("theme-toggle");
   var SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
@@ -74,10 +74,21 @@
   // 主题过渡代次：快速连点两次时，被跳过的那次过渡的 finished 回调不能把新过渡
   // 还在用的 theme-anim 类摘掉（摘早了默认交叉淡化会叠到圆形扩散上）
   var themeVtGen = 0;
+  // 目标主题（2026-12-17 审查修）：View Transitions 生效时 commit 是异步执行的，
+  // 快速连点两次时 DOM 上的 data-theme 还没写进去，第二次若读 DOM 会算出同一个目标主题
+  // （dark 下连点两下本应回到 dark，却会停在 light）。所以「当前算哪一档」以这个意图值为准。
+  var themeTarget = document.documentElement.getAttribute("data-theme") || "dark";
+  function currentTheme() {
+    return themeTarget || document.documentElement.getAttribute("data-theme") || "dark";
+  }
 
   // 切换主题；浏览器支持 View Transitions 时从点击位置做圆形扩散动画
   function applyTheme(next, origin) {
+    themeTarget = next;
+    var gen = ++themeVtGen;
     var commit = function () {
+      // 已被更新的过渡接管的旧过渡，若迟到才跑更新回调就直接放弃，别用旧主题覆盖新主题
+      if (gen !== themeVtGen) return;
       document.documentElement.setAttribute("data-theme", next);
       try { localStorage.setItem("theme", next); } catch (e) {}
       var meta = document.querySelector('meta[name="theme-color"]');
@@ -101,7 +112,6 @@
     }
     // 主题动画期间挂作用域标记：圆形扩散用自己那份伪元素规则，和跨页面过渡互不干扰
     document.documentElement.classList.add("theme-anim");
-    var gen = ++themeVtGen;
     var vt;
     try {
       vt = document.startViewTransition(commit);
@@ -271,7 +281,8 @@
     };
     themeBtn.addEventListener("click", function (e) {
       if (suppressClick) { suppressClick = false; return; }
-      var cur = document.documentElement.getAttribute("data-theme");
+      // 读「目标主题」而不是 DOM 属性：过渡动画进行中 DOM 还没写入，连点才不会算错下一档
+      var cur = currentTheme();
       /* 键盘直达中国红（2026-11-22）：Shift/Alt + Enter（或空格）与「长按 1 秒」等价。
          键盘激活按钮产生的 click 会带上按键时的修饰键，所以这一条同时覆盖
          Enter 与空格两种激活方式；已在中国红时则切回原主题（与长按同语义）。 */
@@ -303,7 +314,7 @@
         themeBtn.classList.remove("arming");
         suppressClick = true;
         try { if (navigator.vibrate) navigator.vibrate(30); } catch (err) {}
-        var cur = document.documentElement.getAttribute("data-theme");
+        var cur = currentTheme();
         if (cur === "cn-red") {
           exitCnRed(px, py);
         } else {
@@ -3310,6 +3321,10 @@
         // 移动面板（跨断点快速 关→开 的竞态；CSS 侧 .closing 已圈进桌面断点双保险）
         if (panelCloseTimer) { clearTimeout(panelCloseTimer); panelCloseTimer = null; }
         panel.classList.remove("closing");
+        // 先把 listbox 建出来（2026-12-17 审查补）：mobile input 的 aria-controls 写的是
+        // nav-search-mobile-list，此前要等第一次输入才创建，面板刚打开时空查询期间屏读器
+        // 指向一个不存在的 id。这里提前建空列表，结构不变、只是让引用始终有效。
+        getMobileList();
         // 首次打开时插入 mobile input
         if (!panel.querySelector(".nav-search-mobile-input")) {
           var mobileInput = document.createElement("input");
